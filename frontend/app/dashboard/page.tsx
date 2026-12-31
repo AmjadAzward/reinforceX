@@ -1,4 +1,5 @@
 "use client";
+import { Comparison } from "./Comparison";
 import { browserMode } from "../lab";
 import { Download } from "../Download";
 import { useEffect, useState } from "react";
@@ -64,6 +65,7 @@ export default function Dashboard() {
       {err && <p role="alert">{err}</p>}
       {selected.length > 0 && (
         <aside>
+          <Comparison runs={selected} />
           <h3>Episode returns · up to four runs</h3>
           <footer>
             <select
