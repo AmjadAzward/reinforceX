@@ -13,6 +13,8 @@ WORLDS = {
     "GridWorld": list(TAB) + ["DQN", "PPO", "A2C"],
     "FrozenLake-v1": list(TAB) + ["DQN", "PPO", "A2C"],
     "Taxi-v4": list(TAB) + ["DQN", "PPO", "A2C"],
+    "Acrobot-v1": ["DQN", "PPO", "A2C"],
+    "CliffWalking-v1": list(TAB) + ["DQN", "PPO", "A2C"],
     "CartPole-v1": ["DQN", "PPO", "A2C"],
     "MountainCar-v0": ["DQN", "PPO", "A2C"],
     "Pendulum-v1": ["SAC", "TD3", "PPO", "A2C"],
@@ -47,6 +49,7 @@ class Config(BaseModel):
     gamma: float = Field(0.97, ge=0, le=1)
     epsilon: float = Field(0.9, ge=0, le=1)
     width: int = Field(32, ge=4, le=128)
+    slip: float = Field(0, ge=0, le=1)
     shaping: float = Field(0, ge=-10, le=10)
     collision: float = Field(0, ge=-100, le=100)
     clip: float = Field(0, ge=0, le=1000)
@@ -106,9 +109,12 @@ class Config(BaseModel):
             or not 2 <= len(rows[0]) <= 20
             or any(len(r) != len(rows[0]) for r in rows)
             or set(self.layout) - set("SGX.#\n")
-            or any(self.layout.count(k) != 1 for k in "SG")
+            or self.layout.count("S") != 1
+            or "G" not in self.layout
         ):
-            raise ValueError("Use a rectangular grid with one start and one goal")
+            raise ValueError(
+                "Use a rectangular grid with one start and at least one goal"
+            )
         todo = [divmod(self.layout.replace("\n", "").index("S"), len(rows[0]))]
         seen = set(todo)
         for y, x in todo:
@@ -131,6 +137,11 @@ class Grid(gym.Env):
         self.c = c
         self.tiles = c.layout.replace("\n", "")
         self.w = len(c.layout.splitlines()[0])
+        goals = [divmod(i, self.w) for i, t in enumerate(self.tiles) if t == "G"]
+        self.distance = [
+            min(abs(i // self.w - y) + abs(i % self.w - x) for y, x in goals)
+            for i in range(len(self.tiles))
+        ]
         self.observation_space = spaces.Discrete(len(self.tiles))
         self.action_space = spaces.Discrete(4)
 
@@ -140,19 +151,23 @@ class Grid(gym.Env):
         return self.s, {}
 
     def step(self, a):
+        if self.c.slip and self.np_random.random() < self.c.slip:
+            a = int(self.np_random.integers(4))
+        return self.move(a)
+
+    def move(self, a):
+        prev = self.s
         y, x = divmod(self.s, self.w)
         dy, dx = [(-1, 0), (0, 1), (1, 0), (0, -1)][a]
         n = self.s + dy * self.w + dx
         if 0 <= x + dx < self.w and 0 <= n < len(self.tiles) and self.tiles[n] != "#":
             self.s = n
         t = self.tiles[self.s]
-        gy, gx = divmod(self.tiles.index("G"), self.w)
+
         ny, nx = divmod(self.s, self.w)
         terminal = t in "GX"
-        delta = (
-            abs(gy - y)
-            + abs(gx - x)
-            - (0 if terminal else self.c.gamma * (abs(gy - ny) + abs(gx - nx)))
+        delta = self.distance[prev] - (
+            0 if terminal else self.c.gamma * self.distance[self.s]
         )
         components = {
             "goal": self.c.goal if t == "G" else 0,
@@ -174,7 +189,26 @@ class Grid(gym.Env):
         )
 
 
+def shortest(c):
+    grid = Grid(c)
+    start, _ = grid.reset()
+    paths = {start: [start]}
+    todo = [start]
+    for current in todo:
+        for a in range(4):
+            grid.s = current
+            n, _, end, _, info = grid.move(a)
+            if info["goal"]:
+                return paths[current] + [n]
+            if not end and n not in paths:
+                paths[n] = paths[current] + [n]
+                todo.append(n)
+    return []
+
+
 def make(c):
+    if c.env == "CliffWalking-v1":
+        return gym.make(c.env, max_episode_steps=c.horizon)
     if c.env in CONTINUOUS + GAMES + RESOURCES:
         return simulation(c)
     return (

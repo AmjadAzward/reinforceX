@@ -12,9 +12,14 @@ def solve(c, path, tick):
     if c.env == "GridWorld":
 
         def transitions(s, a):
-            env.s = s
-            j, r, done, _, _ = env.step(a)
-            return [(1, j, r, done)]
+            outcomes = []
+            for move in range(m):
+                p = (1 - c.slip) * (move == a) + c.slip / m
+                if p:
+                    env.s = s
+                    j, r, done, _, _ = env.move(move)
+                    outcomes.append((p, j, r, done))
+            return outcomes
     else:
 
         def transitions(s, a):

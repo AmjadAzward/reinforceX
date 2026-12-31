@@ -63,6 +63,11 @@ def human(payload: Play):
     return play(payload)
 
 
+@app.post("/api/validate")
+def validate(config: Config):
+    return config
+
+
 @app.get("/api/worlds")
 def worlds():
     from importlib.metadata import version

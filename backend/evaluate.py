@@ -10,6 +10,10 @@ def evaluate(c, path, check=lambda: None):
     from .tracking import episode
 
     result = {}
+    if c.env == "GridWorld":
+        from .world import shortest
+
+        result["shortest"] = shortest(c)
     if c.algo in TABLE:
         q = np.load(path / "model.npy")
         result["q"] = q.tolist()
