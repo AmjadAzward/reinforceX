@@ -11,8 +11,36 @@ from .jobs import save, work
 from .play import play, Play
 from .world import TAB
 
-app = FastAPI(title="ReinforceX")
-root = Path("runs")
+import time, os, shutil
+from contextlib import asynccontextmanager
+from collections import deque
+from .catalog import Catalog
+
+finished = {"failed", "cancelled", "complete"}
+queue = deque()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    global catalog
+    catalog = Catalog(root)
+    for file in root.glob("*/run.json"):
+        d = read(file.parent)
+        d.setdefault("created", file.stat().st_mtime)
+        if d["status"] not in finished:
+            d.update(status="failed", error="Server restarted during run")
+            save(file, d)
+        catalog.put(d)
+    yield
+    with lock:
+        queue.clear()
+        if worker and worker.is_alive():
+            worker.terminate()
+            worker.join(3)
+
+
+app = FastAPI(title="ReinforceX", lifespan=lifespan)
+root = Path(os.getenv("RX_ROOT", "runs"))
 lock = threading.Lock()
 worker = None
 
@@ -60,27 +88,54 @@ def read(folder):
 
 @app.get("/api/runs")
 def history():
-    return [
-        {
-            key: d[key]
-            for key in ["id", "status", "config", "step", "trained", "random"]
-            if key in d
-        }
-        for d in (
-            read(p.parent)
-            for p in sorted(
-                root.glob("*/run.json"), key=lambda x: -x.parent.stat().st_mtime
-            )
-        )
-    ]
+    return catalog.history()
+
+
+def advance():
+    global worker
+    if not queue:
+        worker = None
+        return
+    folder = queue.popleft()
+    worker = multiprocessing.get_context("spawn").Process(
+        target=work, args=(folder,), daemon=True
+    )
+    worker.start()
+    threading.Thread(target=monitor, args=(worker, folder), daemon=True).start()
+
+
+def monitor(proc, folder):
+    import psutil
+
+    started = time.monotonic()
+    reason = "Worker interrupted"
+    while proc.is_alive():
+        try:
+            if (
+                time.monotonic() - started > 3600
+                or psutil.Process(proc.pid).memory_info().rss
+                > int(os.getenv("RX_RAM_MB", "2048")) * 1024**2
+            ):
+                reason = "Worker exceeded time or memory budget"
+                proc.terminate()
+        except psutil.NoSuchProcess:
+            pass
+        proc.join(0.5)
+    with lock:
+        d = read(folder)
+        if d["status"] not in finished:
+            d.update(status="failed", error=reason)
+            save(folder / "run.json", d)
+        catalog.put(d)
+        advance()
 
 
 @app.post("/api/runs")
 def start(config: Config):
     global worker
     with lock:
-        if worker and worker.is_alive():
-            raise HTTPException(409, "Worker busy")
+        if len(queue) >= 8 or len(catalog.history()) >= 500:
+            raise HTTPException(429, "Queue or local history limit reached")
         if config.parent:
             previous = read(root / config.parent)
             old = Config(**previous["config"])
@@ -99,13 +154,18 @@ def start(config: Config):
         folder = root / uid
         folder.mkdir(parents=True)
         data = dict(
-            id=uid, status="queued", config=config.model_dump(), returns=[], step=0
+            id=uid,
+            created=time.time(),
+            status="queued",
+            config=config.model_dump(),
+            returns=[],
+            step=0,
         )
         save(folder / "run.json", data)
-        worker = multiprocessing.get_context("spawn").Process(
-            target=work, args=(folder,), daemon=True
-        )
-        worker.start()
+        catalog.put(data)
+        queue.append(folder)
+        if worker is None:
+            advance()
         return data
 
 
@@ -134,6 +194,14 @@ def control(uid: UUID, action: str):
     folder = root / str(uid)
     if report(uid)["status"] in ["complete", "cancelled", "failed"]:
         raise HTTPException(409, "Run finished")
+    with lock:
+        if action == "cancel" and folder in queue:
+            queue.remove(folder)
+            d = read(folder)
+            d["status"] = "cancelled"
+            save(folder / "run.json", d)
+            catalog.put(d)
+            return d
     if action == "resume":
         (folder / "pause").unlink(missing_ok=True)
     elif action in ["cancel", "pause"]:
@@ -141,3 +209,20 @@ def control(uid: UUID, action: str):
     else:
         raise HTTPException(404, "Unknown command")
     return report(uid)
+
+
+@app.delete("/api/runs/{uid}")
+def remove(uid: UUID):
+    with lock:
+        if report(uid)["status"] not in finished or any(
+            read(f)["config"].get("parent") == str(uid) for f in queue
+        ):
+            raise HTTPException(409, "Run is in use")
+        if any(
+            r["config"].get("parent") == str(uid) and r["status"] not in finished
+            for r in catalog.history()
+        ):
+            raise HTTPException(409, "Active transfer")
+        shutil.rmtree(root / str(uid))
+        catalog.remove(str(uid))
+        return {"deleted": str(uid)}
