@@ -2,7 +2,7 @@
 
 **Learn. Adapt. Evolve.**
 
-Explore how actions, rewards and environment rules influence learned behavior. Run experiments locally, replay individual decisions, inspect value estimates and compare policies on matched seeds. The lab includes 25 environment choices and 19 methods spanning reinforcement learning, planning and imitation.
+Explore how actions, rewards and environment rules influence learned behavior. Run experiments locally, replay individual decisions, inspect value estimates and compare policies on matched seeds. The lab includes 28 environment choices and 19 methods spanning reinforcement learning, planning and imitation.
 
 ![Production training studio with a learned GridWorld policy](docs/workstation.png)
 
@@ -51,7 +51,7 @@ flowchart LR
   Files --> API
 ```
 
-- **Environments** include custom mazes, FrozenLake, Taxi, CliffWalking, CartPole, Acrobot, both MountainCar tasks, Pendulum, seven games, simulated driving, two robot-arm tasks, four resource tasks and two multi-agent arenas.
+- **Environments** include custom mazes, key and door puzzles, gem collection, moving barriers, FrozenLake, Taxi, CliffWalking, CartPole, Acrobot, both MountainCar tasks, Pendulum, seven games, simulated driving, two robot-arm tasks, four resource tasks and two multi-agent arenas.
 - **Learning** includes Q-learning, SARSA, Expected SARSA, Monte Carlo, DQN, Double DQN, Dueling DQN, REINFORCE, A2C, PPO, DDPG, SAC, TD3, Independent Q, Shared Q and Independent PPO. Two finite-model planners and supervised behavior cloning use separate update rules. See [method guide](docs/algorithms.md).
 - **Tracking** uses SQLAlchemy, Alembic, local artifacts, optional TensorBoard events and streamed snapshots. React and Recharts display observed traces. KaTeX renders the teaching equations. [API, SDK and CLI](docs/api-reference.md) covers integration.
 - **Evaluation** reloads model weights in the worker and runs fresh episodes on matching seeds. Realized returns can be poor. Review [measured outcomes](docs/benchmarking.md) and [coverage and limitations](IMPLEMENTATION_STATUS.md).

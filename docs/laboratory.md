@@ -39,3 +39,13 @@ Replay selects a recorded episode and policy. The first frame precedes any actio
 Policy inspector shows per-state table values or network outputs for the initial evaluation observation. Replay buffer slots on off-policy models are bounded samples of stored data. SB3 samples up to 128 slots without replacement. Educational DQNs show recent slots. The separate tabular transition history samples actual updates and does not imply that the algorithm trains from a replay buffer.
 
 Use the Learn page to vary a temporal-difference calculation or test four bandit strategies on a shared matrix of Bernoulli outcomes. Pseudo-regret uses the difference in expected arm rewards. It is distinct from the realized number of rewards.
+
+## Puzzle states
+
+Key and door, Moving barrier and Collect gems encode both the cell and a phase in the integer observation. Divide by 25 and round down to find the phase. The remainder gives the cell. The key opens the central passage, the two gems unlock the exit and the barrier cycles along the middle row. The panel displays the policy for the phase shown in the current frame.
+
+## Driving and transfer
+
+DriveLab's Track editor replaces the generated sine curve with six adjustable road offsets spaced 20 units apart. The centerline interpolates between offsets. Set obstacle distance to zero to disable the obstacle. Enable sensors for left, forward and right ray distances sampled in half-unit increments to 15 units. The overhead drawing scales road length and width differently. Review the recorded position and reward breakdown for quantitative analysis.
+
+For neural fine-tuning, choose a completed run with a digest, select Fine-tune and retain the algorithm, network dimensions, activation and compatible task. The worker copies and verifies the checkpoint before initializing the new policy. It starts a fresh optimizer and empty replay buffer. The SB3 adapter reads the policy state dictionary from the native archive. Independent and shared multi-agent policies retain their architecture. Selecting Fine-tune on a demonstration initializes Q-learning from the action-frequency table, which supplies initial preferences rather than calibrated returns.
