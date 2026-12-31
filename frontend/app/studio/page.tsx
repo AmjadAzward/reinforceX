@@ -27,6 +27,7 @@ export default function Lab() {
     [history, list] = useState<Run[]>([]),
     [err, error] = useState(""),
     [index, seek] = useState(0),
+    [route, outline] = useState("none"),
     [heat, color] = useState(false),
     [episode, choose] = useState("trained/0"),
     [archive, load] = useState<{
@@ -216,6 +217,13 @@ export default function Lab() {
           <div className="stage">
             <Scene
               env={c.env}
+              trail={
+                route === "shortest"
+                  ? run?.shortest
+                  : route === "taken"
+                    ? frames?.slice(0, index + 1).map((f) => Number(f[0]))
+                    : undefined
+              }
               layout={c.layout}
               state={state}
               q={random || human ? undefined : run?.q}
@@ -271,6 +279,22 @@ export default function Lab() {
                 )}
               </footer>
             )}
+          {!human && run?.shortest && (
+            <footer>
+              <button
+                onClick={() => outline(route === "taken" ? "none" : "taken")}
+              >
+                Episode path
+              </button>
+              <button
+                onClick={() =>
+                  outline(route === "shortest" ? "none" : "shortest")
+                }
+              >
+                Shortest path · {run.shortest.length - 1} moves
+              </button>
+            </footer>
+          )}
           {!human && frames ? (
             <footer>
               <button onClick={() => play(!playing)}>

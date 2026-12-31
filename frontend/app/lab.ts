@@ -22,6 +22,7 @@ export type Config = {
   scale: number;
   clip: number;
   noise: number;
+  slip: number;
   activation: string;
   layers: number[];
   batch: number;
@@ -57,6 +58,7 @@ export type Run = {
   fixed?: number[];
   heuristic?: number[];
   stress?: number[];
+  shortest?: number[];
   visits?: number[][];
   transitions?: number[][];
   loss?: number[][];

@@ -7,16 +7,20 @@ export function Scene({
   state,
   q,
   heat,
+  trail,
   edit,
 }: {
   env: string;
   layout: string;
   state?: State;
+  trail?: number[];
   heat?: number[][];
   q?: number[][];
   edit?: (s: string) => void;
 }) {
   if (env === "FrozenLake-v1") layout = "S...\n.X.X\n...X\nX..G";
+  else if (env === "CliffWalking-v1")
+    layout = "............\n............\n............\nSXXXXXXXXXXG";
   else if (env !== "GridWorld") {
     if (!Array.isArray(state))
       return (
@@ -25,6 +29,26 @@ export function Scene({
           {state === undefined ? "Awaiting observations" : "State " + state}
         </h3>
       );
+    if (env === "Acrobot-v1") {
+      const [a, b, c, d] = state;
+      const x = 200 + b * 90,
+        y = 200 + a * 90,
+        x2 = x + (b * c + a * d) * 90,
+        y2 = y + (a * c - b * d) * 90;
+      return (
+        <svg viewBox="0 0 400 400" style={{ maxHeight: 400, width: "100%" }}>
+          <path d="M0 110 H400" stroke="#14b8a6" strokeDasharray="5 5" />
+          <polyline
+            fill="none"
+            points={`200,200 ${x},${y} ${x2},${y2}`}
+            stroke="#a3e635"
+            strokeWidth={9}
+          />
+          <circle cx={x} cy={y} r="10" fill="#14b8a6" />
+          <circle cx={x2} cy={y2} r="9" fill="white" />
+        </svg>
+      );
+    }
     if (!env.includes("-v")) return <Simulation name={env} s={state} />;
     const cart = env.startsWith("Cart"),
       pend = env.startsWith("Pend");
@@ -103,6 +127,29 @@ export function Scene({
                   }
                 : undefined
             }
+            data-path={trail?.includes(i)}
+            onDragOver={(e) => {
+              if (edit) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const tile = e.dataTransfer.getData("text/plain");
+              if (
+                !edit ||
+                !/^[SGX.#]$/.test(tile) ||
+                (t === "S" && tile !== "S")
+              )
+                return;
+              const chars = [...tiles];
+              if (tile === "S") chars[tiles.indexOf("S")] = ".";
+              chars[i] = tile;
+              edit(
+                chars
+                  .join("")
+                  .match(new RegExp(".{1," + w + "}", "g"))!
+                  .join("\n"),
+              );
+            }}
             disabled={!edit}
             title={
               (heat ? "Visits " + counts[i] + " · " : "") +
@@ -132,7 +179,7 @@ export function Scene({
             ) : t === "X" ? (
               <TriangleAlert />
             ) : t === "#" ? null : row && row.some(Boolean) ? (
-              (env === "GridWorld" ? "↑→↓←" : "←↓→↑")[
+              (env !== "FrozenLake-v1" ? "↑→↓←" : "←↓→↑")[
                 row.indexOf(Math.max(...row))
               ]
             ) : t === "S" ? (

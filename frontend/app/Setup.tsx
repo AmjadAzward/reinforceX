@@ -1,10 +1,13 @@
-import { Config, Registry, rate, maze, tab } from "./lab";
+import { useState } from "react";
+import { api, Config, Registry, rate, maze, tab } from "./lab";
 type Props = {
   c: Config;
   registry: Registry;
   change: (p: Partial<Config>) => void;
 };
 export function Setup({ c, registry: r, change }: Props) {
+  const [size, resize] = useState(11),
+    [message, notify] = useState("");
   const grid = c.env === "GridWorld",
     team = r.teams.includes(c.env),
     game = r.games.includes(c.env),
@@ -65,6 +68,48 @@ export function Setup({ c, registry: r, change }: Props) {
         ))}
       </select>
       <small>{r.sources[c.algo]}</small>
+      <details>
+        <summary>Experiment JSON</summary>
+        <a
+          download="experiment.json"
+          href={
+            "data:application/json;charset=utf-8," +
+            encodeURIComponent(JSON.stringify(c, null, 2))
+          }
+        >
+          Download settings
+        </a>
+        <input
+          style={{ width: "100%" }}
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              if (file.size > 65536) throw Error("Maximum size is 64 KiB");
+              const config = await api(
+                "validate",
+                JSON.parse(await file.text()),
+              );
+              change(config);
+              notify("Validated and imported");
+            } catch (e) {
+              notify(String(e));
+            }
+          }}
+        />
+        <button
+          onClick={() =>
+            api("validate", c)
+              .then(() => notify("Configuration valid"))
+              .catch((e) => notify(String(e)))
+          }
+        >
+          Validate
+        </button>
+        <p>{message}</p>
+      </details>
       {!clone && number("steps", plan ? "Max sweeps" : "Steps")}
       {number("seed")}
       {!plan && !clone && number("lr", "Learning rate")}
@@ -118,8 +163,30 @@ export function Setup({ c, registry: r, change }: Props) {
       {grid && (
         <details>
           <summary>Maze builder</summary>
+          <label>
+            Side length
+            <select value={size} onChange={(e) => resize(+e.target.value)}>
+              {[5, 7, 9, 11, 13, 15, 17, 19].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <p>Drag a tile onto the map</p>
+          {["S", "G", "#", "X", "."].map((t) => (
+            <span
+              className="tile"
+              key={t}
+              draggable
+              onDragStart={(e) => e.dataTransfer.setData("text/plain", t)}
+            >
+              {t}
+            </span>
+          ))}
+          {number("slip", "Random move chance")}
           <button
-            onClick={() => change({ layout: maze(c.seed), curriculum: [] })}
+            onClick={() =>
+              change({ layout: maze(c.seed, size), curriculum: [] })
+            }
           >
             Generate maze
           </button>
