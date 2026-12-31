@@ -1,0 +1,26 @@
+name: Compose smoke
+on:
+  push:
+    paths: ['Dockerfile', 'compose.yaml', '.github/workflows/containers.yml', 'uv.lock', 'frontend/package-lock.json']
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: |
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3000/api/worlds > /dev/null
+          curl -fsS http://127.0.0.1:3000/studio > /dev/null
+          id=$(curl -fsS http://127.0.0.1:3000/api/runs -H 'Content-Type: application/json' -d '{"env":"CartPole-v1","algo":"PPO","steps":64,"lr":0.0003}' | jq -er .id)
+          for attempt in $(seq 1 60); do
+            data=$(curl -fsS "http://127.0.0.1:3000/api/runs/$id")
+            if jq -e '.status=="complete" and (.trained|length)==10' <<<"$data"; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down
