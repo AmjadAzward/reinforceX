@@ -1,0 +1,17 @@
+[project]
+name = "reinforcex"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170.8",
+    "pygame>=2.6.1",
+    "stable-baselines3>=2.9.2",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
