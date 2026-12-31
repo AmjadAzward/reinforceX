@@ -123,8 +123,8 @@ class Config(BaseModel):
             or any(not 0 <= a < 4 for a in self.demo)
         ):
             raise ValueError("Record a grid demonstration first")
-        if self.parent and self.algo not in TAB:
-            raise ValueError("Transfer requires a tabular learner")
+        if self.parent and self.algo in PLAN + ("Behavior cloning",):
+            raise ValueError("Select a trainable method for transfer")
         if self.curriculum:
             if self.env != "GridWorld" or self.algo not in TAB:
                 raise ValueError("Curricula require tabular GridWorld")

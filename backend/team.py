@@ -103,6 +103,12 @@ def run(c, path, tick=None, check=lambda: None):
             else np.load(location)
         )
 
+    if tick and c.parent:
+        if ppo:
+            nets.load_state_dict(torch.load(path / "parent.pt", weights_only=True))
+        else:
+            q[:] = np.load(path / "parent.npy", allow_pickle=False)
+
     def episode(seed, offset, random=False):
         obs, _ = env.reset(seed=seed)
         scores = np.zeros(2)

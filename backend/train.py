@@ -32,7 +32,7 @@ def tabular(c, path, tick):
     rng = np.random.default_rng(c.seed)
     q = np.zeros((env.observation_space.n, env.action_space.n))
     if c.parent:
-        old = np.load(path.parent / c.parent / "model.npy", allow_pickle=False)
+        old = np.load(path / "parent.npy", allow_pickle=False)
         if old.shape != q.shape or not np.isfinite(old).all():
             raise ValueError("Incompatible or invalid Q-table")
         q[:] = old
@@ -182,6 +182,17 @@ def deep(c, path, tick):
         ),
         **opts,
     )
+    if c.parent:
+        from zipfile import ZipFile
+        from io import BytesIO
+
+        with ZipFile(path / "parent.zip") as archive:
+            weights = torch.load(
+                BytesIO(archive.read("policy.pth")),
+                weights_only=True,
+                map_location="cpu",
+            )
+        agent.policy.load_state_dict(weights, strict=True)
     agent.learn(c.steps, callback=Observe())
     agent.save(path / "model.zip")
     from .inspect_policy import replay

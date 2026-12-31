@@ -69,20 +69,22 @@ def work(folder):
 
         data.update(started=time.time(), worker=os.getpid(), device="cpu")
         status("starting")
-        if "evaluationOf" in data:
-            source = folder.parent / data["evaluationOf"]
+        if "evaluationOf" in data or c.parent:
+            source = folder.parent / (data.get("evaluationOf") or c.parent)
             old = json.loads((source / "run.json").read_text())
             if old.get("versions") != data["versions"]:
                 raise ValueError("Checkpoint package versions differ")
             artifact = next(source.glob("model.*"))
-            destination = folder / artifact.name
+            destination = folder / (
+                artifact.name if "evaluationOf" in data else "parent" + artifact.suffix
+            )
             shutil.copyfile(artifact, destination)
             with destination.open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != old.get(
                     "sha256"
                 ):
                     raise ValueError("Checkpoint integrity check failed")
-        else:
+        if "evaluationOf" not in data:
             data.update(train(c, folder, tick) or {})
         status("evaluating")
         data.update(evaluate(c, folder, check))
@@ -104,3 +106,6 @@ def work(folder):
         data = json.loads(p.read_text())
         data["error"] = str(exc)
         status("failed")
+    finally:
+        for file in folder.glob("parent.*"):
+            file.unlink(missing_ok=True)

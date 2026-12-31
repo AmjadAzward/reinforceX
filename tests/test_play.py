@@ -18,6 +18,9 @@ def test_transfer(tmp_path):
     c = Config(layout="SG\n.X", curriculum=["SG\n.."], steps=1000)
     assert train(c, tmp_path / uid, lambda *_: None)["finalStage"] == 1
     (tmp_path / "child").mkdir()
+    import shutil
+
+    shutil.copyfile(tmp_path / uid / "model.npy", tmp_path / "child" / "parent.npy")
     train(c.model_copy(update={"parent": uid}), tmp_path / "child", lambda *_: None)
     assert evaluate(c, tmp_path / "child")["trained"] == [10] * 10
     with pytest.raises(ValueError):

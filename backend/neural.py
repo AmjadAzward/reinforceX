@@ -40,6 +40,8 @@ def neural(c, path, tick):
     rng = np.random.default_rng(c.seed)
     env = make(c)
     net = Network(c, env)
+    if c.parent:
+        net.load_state_dict(torch.load(path / "parent.pt", weights_only=True))
     target = Network(c, env)
     target.load_state_dict(net.state_dict())
     opt = torch.optim.Adam(net.parameters(), lr=c.lr)

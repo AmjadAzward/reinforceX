@@ -227,14 +227,22 @@ def enqueue(config, source=None):
             if (
                 previous["status"] != "complete"
                 or old.env != config.env
-                or old.algo not in TAB + PLAN
+                or not previous.get("sha256")
+                or (config.algo in TAB and old.algo not in TABLE)
+                or (
+                    config.algo not in TAB
+                    and any(
+                        getattr(config, k) != getattr(old, k)
+                        for k in ("algo", "layers", "width", "activation")
+                    )
+                )
                 or (
                     old.env == "GridWorld"
                     and [len(r) for r in old.layout.splitlines()]
                     != [len(r) for r in config.layout.splitlines()]
                 )
             ):
-                raise HTTPException(422, "Incompatible source table")
+                raise HTTPException(422, "Incompatible source model")
         uid = str(uuid4())
         folder = root / uid
         folder.mkdir(parents=True)
