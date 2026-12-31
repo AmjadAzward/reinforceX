@@ -1,6 +1,9 @@
 """Small SQL index for experiment metadata. Traces and weights stay on disk."""
 
 import os, json
+from alembic import command
+from alembic.config import Config
+from pathlib import Path
 from sqlalchemy import create_engine, Column, String, Table, MetaData, select, delete
 from sqlalchemy.pool import NullPool
 
@@ -31,7 +34,13 @@ class Catalog:
             os.getenv("RX_DATABASE_URL", f"sqlite:///{root}/catalog.db"),
             poolclass=NullPool,
         )
-        metadata.create_all(self.engine)
+        config = Config()
+        config.set_main_option(
+            "script_location", str(Path(__file__).parent / "migrations")
+        )
+        with self.engine.begin() as db:
+            config.attributes["connection"] = db
+            command.upgrade(config, "head")
 
     def put(self, data):
         summary = {k: data[k] for k in keys if k in data}

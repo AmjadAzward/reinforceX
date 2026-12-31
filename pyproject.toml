@@ -7,6 +7,7 @@ dependencies = [
     "fastapi>=0.170.8",
     "pettingzoo>=1.28.0",
     "psutil>=7.2.2",
+    "psycopg[binary]>=3.3.11",
     "pygame>=2.6.1",
     "reportlab>=5.2.0",
     "sqlalchemy>=2.1.10",

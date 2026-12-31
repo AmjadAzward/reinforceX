@@ -12,3 +12,21 @@ jobs:
           node-version: 24
       - run: npm ci && npm run build
         working-directory: frontend
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --no-project --python 3.12 --with sqlalchemy --with alembic --with psycopg-binary --with psycopg --with pytest python -m pytest tests/test_catalog.py
+        env:
+          RX_DATABASE_URL: postgresql+psycopg://postgres@localhost/postgres
