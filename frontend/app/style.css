@@ -234,7 +234,7 @@ summary {
   .bottom {
     grid-template-columns: 1fr;
   }
-  .panel {
+  article > .panel {
     grid-row: 1;
   }
   header small {

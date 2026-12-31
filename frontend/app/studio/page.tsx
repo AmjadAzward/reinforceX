@@ -328,7 +328,9 @@ export default function Lab() {
           <label>
             Trained<span>{mean(run?.trained)}</span>
           </label>
-          <label>Random{mean(run?.random)}</label>
+          <label>
+            Random<code>{mean(run?.random)}</code>
+          </label>
           {run?.trainedSummary && (
             <>
               <label>
@@ -357,8 +359,12 @@ export default function Lab() {
           )}
           {run?.fixed && (
             <>
-              <label>Fixed{mean(run.fixed)}</label>
-              <label>Heuristic{mean(run.heuristic)}</label>
+              <label>
+                Fixed<code>{mean(run.fixed)}</code>
+              </label>
+              <label>
+                Heuristic<code>{mean(run.heuristic)}</code>
+              </label>
             </>
           )}
           {run?.trained && (
