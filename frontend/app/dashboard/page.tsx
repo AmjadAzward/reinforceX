@@ -13,6 +13,8 @@ import {
 export default function Dashboard() {
   const [runs, set] = useState<Run[]>([]),
     [sys, system] = useState<Record<string, string | number | boolean>>({}),
+    [editing, edit] = useState<Run>(),
+    [archived, toggle] = useState(false),
     [q, search] = useState(""),
     [err, fail] = useState(""),
     [selected, pick] = useState<Run[]>([]);
@@ -102,12 +104,86 @@ export default function Dashboard() {
       )}
       <section>
         <h2>Jobs and models</h2>
+        <label>
+          Archived
+          <input
+            type="checkbox"
+            checked={archived}
+            onChange={(e) => toggle(e.target.checked)}
+          />
+        </label>
         <input
           placeholder="Filter runs"
           value={q}
           onChange={(e) => search(e.target.value)}
         />
       </section>
+      {editing && (
+        <aside>
+          <h3>Edit experiment · {editing.id.slice(0, 8)}</h3>
+          <form
+            key={editing.id}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const values = new FormData(e.currentTarget);
+              action(async () => {
+                await api(
+                  "runs/" + editing.id,
+                  {
+                    ...Object.fromEntries(values),
+                    archived: values.has("archived"),
+                  },
+                  "PATCH",
+                );
+                edit(undefined);
+              });
+            }}
+          >
+            <fieldset>
+              <label>
+                Name
+                <input
+                  name="name"
+                  maxLength={100}
+                  defaultValue={editing.metadata?.name}
+                />
+              </label>
+              <label>
+                Tags
+                <input
+                  name="tags"
+                  maxLength={200}
+                  defaultValue={editing.metadata?.tags}
+                />
+              </label>
+              Notes
+              <textarea
+                name="notes"
+                maxLength={2000}
+                defaultValue={editing.metadata?.notes}
+              />
+              <label>
+                Archive
+                <input
+                  type="checkbox"
+                  name="archived"
+                  defaultChecked={editing.metadata?.archived}
+                />
+              </label>
+              {editing.sha256 && (
+                <p>
+                  Model · {editing.modelBytes} bytes · SHA-256{" "}
+                  <code>{editing.sha256}</code>
+                </p>
+              )}
+              <button type="submit">Save details</button>{" "}
+              <button type="button" onClick={() => edit(undefined)}>
+                Close
+              </button>
+            </fieldset>
+          </form>
+        </aside>
+      )}
       <aside>
         <table>
           <thead>
@@ -128,8 +204,17 @@ export default function Dashboard() {
           </thead>
           <tbody>
             {runs
+              .filter((r) => !!r.metadata?.archived === archived)
               .filter((r) =>
-                [r.id, r.config.env, r.status, r.config.algo]
+                [
+                  r.id,
+                  r.metadata?.name,
+                  r.metadata?.tags,
+                  r.metadata?.notes,
+                  r.config.env,
+                  r.status,
+                  r.config.algo,
+                ]
                   .join(" ")
                   .toLowerCase()
                   .includes(q.toLowerCase()),
@@ -162,7 +247,8 @@ export default function Dashboard() {
                     </td>
                     <td>
                       <a href={"/studio?id=" + r.id}>
-                        {r.config.env} · {r.config.algo} · {r.id.slice(0, 6)}
+                        {r.metadata?.name || r.config.env} · {r.config.algo} ·{" "}
+                        {r.id.slice(0, 6)}
                       </a>
                     </td>
                     <td>{r.config.seed}</td>
@@ -171,6 +257,9 @@ export default function Dashboard() {
                     <td>{mean(r.random)}</td>
                     <td>{r.status}</td>
                     <td>
+                      {!active && (
+                        <button onClick={() => edit(r)}>Details</button>
+                      )}{" "}
                       {r.trained && (
                         <a href={"/api/" + path + "/model"}>Model ↓ </a>
                       )}

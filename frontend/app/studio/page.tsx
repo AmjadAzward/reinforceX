@@ -15,6 +15,7 @@ import { Config, Frame, Run, Registry, mean, api, rate, tab } from "../lab";
 import { Setup } from "../Setup";
 export default function Lab() {
   const [registry, register] = useState<Registry>(),
+    [source, attach] = useState<string>(),
     [query, search] = useState(""),
     [speed, pace] = useState(240),
     [human, show] = useState<{
@@ -113,6 +114,7 @@ export default function Lab() {
     try {
       const x = await api(url, data);
       select(x);
+      attach(undefined);
       set({ ...registry!.defaults, ...x.config });
       baseline(false);
       choose("trained/0");
@@ -165,7 +167,17 @@ export default function Lab() {
             {c.env} <small> / {c.algo}</small>
           </h1>
         </div>
-        {busy ? (
+        {source && !busy ? (
+          <div>
+            <button onClick={() => attach(undefined)}>Detach</button>{" "}
+            <button
+              className="primary"
+              onClick={() => open("runs/" + source + "/evaluate", c)}
+            >
+              Evaluate saved policy
+            </button>
+          </div>
+        ) : busy ? (
           <div>
             <button
               onClick={() =>
@@ -185,6 +197,22 @@ export default function Lab() {
           </button>
         )}
       </section>
+      {source && (
+        <p>
+          Evaluation only · {source.slice(0, 8)}. Adjust the seed, task
+          conditions or episode count while keeping the environment type,
+          architecture and map dimensions unchanged.
+        </p>
+      )}
+      {run?.evaluationOf && (
+        <p>
+          Evaluation of{" "}
+          <a href={"/studio?id=" + run.evaluationOf}>
+            {run.evaluationOf.slice(0, 8)}
+          </a>{" "}
+          · no training updates
+        </p>
+      )}
       {(err || run?.error) && <p role="alert">{err || run?.error}</p>}
       <article>
         <aside>
@@ -342,7 +370,7 @@ export default function Lab() {
                     ...(run.fixed ? ["fixed", "heuristic"] : []),
                   ].map((policy) => (
                     <optgroup key={policy} label={policy}>
-                      {Array.from({ length: 10 }, (_, i) => (
+                      {Array.from({ length: c.episodes }, (_, i) => (
                         <option key={i} value={policy + "/" + i}>
                           {policy} · {i + 1}
                         </option>
@@ -412,7 +440,9 @@ export default function Lab() {
               ))}
             </details>
           )}
-          <h3>{team ? "Player 0 · " : ""}Evaluation · mean of 10</h3>
+          <h3>
+            {team ? "Player 0 · " : ""}Evaluation · mean of {c.episodes}
+          </h3>
           <label>
             Trained<span>{mean(run?.trained)}</span>
           </label>
@@ -428,7 +458,8 @@ export default function Lab() {
                 <label>
                   Goals
                   <code>
-                    {run.trainedSummary.successes.filter(Boolean).length} / 10
+                    {run.trainedSummary.successes.filter(Boolean).length} /{" "}
+                    {c.episodes}
                   </code>
                 </label>
               )}
@@ -472,6 +503,16 @@ export default function Lab() {
                   ↓ {f.toUpperCase()}
                 </a>
               ))}
+              {run.sha256 && (
+                <button
+                  onClick={() => {
+                    attach(run.id);
+                    change({ seed: c.seed + 1 });
+                  }}
+                >
+                  Re-evaluate
+                </button>
+              )}
               {tab.includes(c.algo) && (
                 <>
                   <button onClick={() => change({ parent: run.id })}>

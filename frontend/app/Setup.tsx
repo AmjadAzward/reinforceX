@@ -112,6 +112,7 @@ export function Setup({ c, registry: r, change }: Props) {
       </details>
       {!clone && number("steps", plan ? "Max sweeps" : "Steps")}
       {number("seed")}
+      {number("episodes", "Eval episodes")}
       {!plan && !clone && number("lr", "Learning rate")}
       {!clone && number("gamma")}
       {(table || c.algo.endsWith("DQN") || c.algo.endsWith(" Q")) &&

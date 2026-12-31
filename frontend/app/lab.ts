@@ -4,6 +4,7 @@ export type Config = {
   algo: string;
   layout: string;
   lr: number;
+  episodes: number;
   tensorboard: boolean;
   steps: number;
   seed: number;
@@ -43,6 +44,10 @@ export type Run = {
   action?: State;
   reward?: number;
   q?: number[][];
+  metadata?: { name: string; notes: string; tags: string; archived: boolean };
+  sha256?: string;
+  modelBytes?: number;
+  evaluationOf?: string;
   archive?: boolean;
   inspection?: Record<string, number | number[]>;
   bufferStats?: { size: number; capacity: number; records: unknown[][] };
