@@ -46,6 +46,11 @@ class Config(BaseModel):
     gamma: float = Field(0.97, ge=0, le=1)
     epsilon: float = Field(0.9, ge=0, le=1)
     width: int = Field(32, ge=4, le=128)
+    shaping: float = Field(0, ge=-10, le=10)
+    collision: float = Field(0, ge=-100, le=100)
+    clip: float = Field(0, ge=0, le=1000)
+    scale: float = Field(1, ge=0.01, le=100)
+    noise: float = Field(0, ge=0, le=1)
     horizon: int = Field(200, ge=10, le=900)
     capacity: int = Field(12, ge=2, le=100)
     demand: float = Field(3, ge=0.1, le=50)
@@ -116,12 +121,31 @@ class Grid(gym.Env):
         if 0 <= x + dx < self.w and 0 <= n < len(self.tiles) and self.tiles[n] != "#":
             self.s = n
         t = self.tiles[self.s]
+        gy, gx = divmod(self.tiles.index("G"), self.w)
+        ny, nx = divmod(self.s, self.w)
+        terminal = t in "GX"
+        delta = (
+            abs(gy - y)
+            + abs(gx - x)
+            - (0 if terminal else self.c.gamma * (abs(gy - ny) + abs(gx - nx)))
+        )
+        components = {
+            "goal": self.c.goal if t == "G" else 0,
+            "hazard": self.c.hazard if t == "X" else 0,
+            "step": 0 if terminal else self.c.cost,
+            "collision": self.c.collision if (ny, nx) == (y, x) else 0,
+            "potential": self.c.shaping * delta,
+        }
+        raw = sum(components.values())
+        scaled = raw / self.c.scale
+        reward = max(-self.c.clip, min(self.c.clip, scaled)) if self.c.clip else scaled
+        components["rescaling"] = reward - raw
         return (
             self.s,
-            {"G": self.c.goal, "X": self.c.hazard}.get(t, self.c.cost),
+            reward,
             t in "GX",
             False,
-            {},
+            {"components": components, "goal": t == "G"},
         )
 
 

@@ -35,20 +35,31 @@ def evaluate(c, path, check=lambda: None):
     from .sim import RESOURCES
 
     labels = ["trained", "random"]
+    if c.noise:
+        labels.append("stress")
     if c.env in RESOURCES:
         labels += ["fixed", "heuristic"]
     for label in labels:
         env = make(c)
         scores = []
+        lengths = []
+        successes = []
+        noise = np.random.default_rng(c.seed + 200000)
         for i in range(10):
             seed = c.seed + 100000 + i
             env.action_space.seed(seed)
             s, _ = env.reset(seed=seed)
             frames = [[np.asarray(s).tolist(), None, 0]]
             total = 0.0
+            breakdown = []
             while True:
                 check()
-                a = predict(s) if label == "trained" else env.action_space.sample()
+                a = (
+                    predict(s)
+                    if label == "trained"
+                    or (label == "stress" and noise.random() >= c.noise)
+                    else env.action_space.sample()
+                )
                 if label == "fixed":
                     a = 2
                 if label == "heuristic":
@@ -58,7 +69,8 @@ def evaluate(c, path, check=lambda: None):
                         "Queue": min(4, round(4 * (s[0] + c.demand) / c.capacity)),
                         "Traffic": 3 if s[0] > s[1] else 1,
                     }[c.env]
-                s, r, end, limit, _ = env.step(a)
+                s, r, end, limit, info = env.step(a)
+                breakdown.append(info.get("components", {"environment": float(r)}))
                 total += r
                 frames.append(
                     [np.asarray(s).tolist(), np.asarray(a).tolist(), float(r)]
@@ -67,7 +79,18 @@ def evaluate(c, path, check=lambda: None):
                     break
             if i == 0:
                 result[label + "Replay"] = frames
+                result[label + "Breakdown"] = breakdown
+            lengths.append(len(frames) - 1)
+            if "goal" in info:
+                successes.append(info["goal"])
             scores.append(float(total))
         result[label] = scores
+        result[label + "Summary"] = dict(
+            mean=float(np.mean(scores)),
+            sd=float(np.std(scores, ddof=1)),
+            median=float(np.median(scores)),
+            lengths=lengths,
+            successes=successes,
+        )
         env.close()
     return result
