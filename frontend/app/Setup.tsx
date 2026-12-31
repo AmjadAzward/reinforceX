@@ -1,3 +1,4 @@
+import { SavedSetups } from "./SavedSetups";
 import { useState } from "react";
 import { browserMode, api, Config, Registry, rate, maze, tab } from "./lab";
 type Props = {
@@ -146,6 +147,7 @@ export function Setup({ c, registry: r, change }: Props) {
           )}
         </details>
       )}
+      <SavedSetups config={c} apply={change} />
       <details>
         <summary>Experiment JSON</summary>
         <a
