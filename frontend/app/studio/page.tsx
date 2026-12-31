@@ -1,4 +1,5 @@
 "use client";
+import { Inspector } from "./Inspector";
 import { useState, useEffect } from "react";
 import { Activity, Play, SlidersHorizontal, Scan, History } from "lucide-react";
 import {
@@ -548,6 +549,7 @@ export default function Lab() {
           )}
         </aside>
       </article>
+      {run?.trained && <Inspector key={run.id} run={run} frames={frames} />}
       {run?.transitions && (
         <aside>
           <h3>Experience inspector · sampled training transitions</h3>

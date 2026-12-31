@@ -44,6 +44,8 @@ export type Run = {
   reward?: number;
   q?: number[][];
   archive?: boolean;
+  inspection?: Record<string, number | number[]>;
+  bufferStats?: { size: number; capacity: number; records: unknown[][] };
   trained?: number[];
   random?: number[];
   trainedReplay?: Frame[];
