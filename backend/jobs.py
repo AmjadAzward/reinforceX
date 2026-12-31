@@ -1,0 +1,62 @@
+from .world import Config, TAB
+from .train import tabular, deep
+from .evaluate import evaluate
+import json, time
+import numpy as np
+
+
+def save(p, data):
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, allow_nan=False))
+    tmp.replace(p)
+
+
+def work(folder):
+    p = folder / "run.json"
+    data = json.loads(p.read_text())
+    c = Config(**data["config"])
+    start = time.monotonic()
+    last = start
+    total = 0.0
+
+    def status(state):
+        data.update(status=state, seconds=time.monotonic() - start)
+        save(p, data)
+
+    def check():
+        while (folder / "pause").exists() and not (folder / "cancel").exists():
+            status("paused")
+            time.sleep(0.15)
+        if (folder / "cancel").exists():
+            raise InterruptedError
+        if time.monotonic() - start > 3600:
+            raise TimeoutError("One hour limit")
+
+    def tick(i, s, a, r, done):
+        nonlocal total, last
+        check()
+        total += float(r)
+        if done:
+            data["returns"].append(total)
+            total = 0.0
+        if time.monotonic() - last > 0.08 or i >= c.steps:
+            data.update(
+                step=i,
+                state=np.asarray(s).tolist(),
+                action=np.asarray(a).tolist(),
+                reward=float(r),
+            )
+            status("training")
+            last = time.monotonic()
+
+    try:
+        status("starting")
+        (tabular if c.algo in TAB else deep)(c, folder, tick)
+        status("evaluating")
+        data.update(evaluate(c, folder, check))
+        status("complete")
+    except InterruptedError:
+        status("cancelled")
+    except Exception as exc:
+        data["error"] = str(exc)
+        status("failed")
