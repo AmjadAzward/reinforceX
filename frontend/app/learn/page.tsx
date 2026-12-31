@@ -1,4 +1,5 @@
 "use client";
+import { Bandits } from "./Bandits";
 import { useState } from "react";
 import { api } from "../lab";
 export default function Learn() {
@@ -103,6 +104,7 @@ export default function Learn() {
           </p>
         </aside>
       </article>
+      <Bandits />
       <aside>
         <h3>API playground · local reads</h3>
         <footer>
