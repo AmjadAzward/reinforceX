@@ -44,7 +44,7 @@ class Access:
                 or "transfer-encoding" in headers
             ):
                 return await reject(413)
-            if scope["path"] in ["/api/runs", "/api/play"]:
+            if scope["path"] in ["/api/runs", "/api/play", "/api/bandits"]:
                 now = time.monotonic()
                 while self.writes and self.writes[0] < now - 60:
                     self.writes.popleft()

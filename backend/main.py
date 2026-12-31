@@ -355,3 +355,11 @@ def replay(uid: UUID, policy: str, index: int):
         raise HTTPException(404, "Episode unavailable")
     with gzip.open(p, "rt") as stream:
         return json.load(stream)
+
+
+from .bandits import Bandit, compare
+
+
+@app.post("/api/bandits")
+def bandits(config: Bandit):
+    return compare(config)
