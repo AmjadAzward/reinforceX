@@ -8,10 +8,18 @@ from .team import METHODS, TEAM
 from .sim import CONTINUOUS, GAMES, RESOURCES
 from .jobs import save, work
 
+from .play import play, Play
+from .world import TAB
+
 app = FastAPI(title="ReinforceX")
 root = Path("runs")
 lock = threading.Lock()
 worker = None
+
+
+@app.post("/api/play")
+def human(payload: Play):
+    return play(payload)
 
 
 @app.get("/api/worlds")
@@ -73,6 +81,20 @@ def start(config: Config):
     with lock:
         if worker and worker.is_alive():
             raise HTTPException(409, "Worker busy")
+        if config.parent:
+            previous = read(root / config.parent)
+            old = Config(**previous["config"])
+            if (
+                previous["status"] != "complete"
+                or old.env != config.env
+                or old.algo not in TAB + PLAN
+                or (
+                    old.env == "GridWorld"
+                    and [len(r) for r in old.layout.splitlines()]
+                    != [len(r) for r in config.layout.splitlines()]
+                )
+            ):
+                raise HTTPException(422, "Incompatible source table")
         uid = str(uuid4())
         folder = root / uid
         folder.mkdir(parents=True)

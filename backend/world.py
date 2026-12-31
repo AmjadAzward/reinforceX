@@ -8,7 +8,7 @@ from typing import Literal
 TAB = ("Q-Learning", "SARSA", "Expected SARSA", "Monte Carlo")
 PLAN = ("Value iteration", "Policy iteration")
 NEURAL = ("REINFORCE", "Double DQN", "Dueling DQN")
-TABLE = TAB + PLAN
+TABLE = TAB + PLAN + ("Behavior cloning",)
 WORLDS = {
     "GridWorld": list(TAB) + ["DQN", "PPO", "A2C"],
     "FrozenLake-v1": list(TAB) + ["DQN", "PPO", "A2C"],
@@ -33,6 +33,7 @@ for name, methods in WORLDS.items():
         methods.extend(PLAN)
 
 
+WORLDS["GridWorld"].append("Behavior cloning")
 WORLDS.update({env: list(METHODS) for env in TEAM})
 
 
@@ -51,6 +52,12 @@ class Config(BaseModel):
     clip: float = Field(0, ge=0, le=1000)
     scale: float = Field(1, ge=0.01, le=100)
     noise: float = Field(0, ge=0, le=1)
+    demo: list[int] = Field(default_factory=list, max_length=900)
+    parent: str | None = Field(
+        None, pattern="^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+    )
+    curriculum: list[str] = Field(default_factory=list, max_length=5)
+    threshold: float = Field(0.8, ge=0, le=1)
     horizon: int = Field(200, ge=10, le=900)
     capacity: int = Field(12, ge=2, le=100)
     demand: float = Field(3, ge=0.1, le=50)
@@ -75,6 +82,23 @@ class Config(BaseModel):
             raise ValueError("Invalid network or buffer size")
         if self.algo in PLAN and self.gamma == 1:
             raise ValueError("Planning requires a discount below one")
+        if self.algo == "Behavior cloning" and (
+            not self.demo
+            or len(self.demo) > self.horizon
+            or any(not 0 <= a < 4 for a in self.demo)
+        ):
+            raise ValueError("Record a grid demonstration first")
+        if self.parent and self.algo not in TAB:
+            raise ValueError("Transfer requires a tabular learner")
+        if self.curriculum:
+            if self.env != "GridWorld" or self.algo not in TAB:
+                raise ValueError("Curricula require tabular GridWorld")
+            for stage in self.curriculum:
+                other = Config(layout=stage)
+                if len(stage.splitlines()) != len(self.layout.splitlines()) or len(
+                    stage.splitlines()[0]
+                ) != len(self.layout.splitlines()[0]):
+                    raise ValueError("Stage dimensions differ")
         rows = self.layout.splitlines()
         if (
             not 2 <= len(rows) <= 20

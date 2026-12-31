@@ -5,6 +5,10 @@ from .world import make, TAB, PLAN, NEURAL
 def train(c, path, tick):
     from .team import TEAM, run
 
+    if c.algo == "Behavior cloning":
+        from .play import clone
+
+        return clone(c, path, tick)
     if c.env in TEAM:
         return run(c, path, tick)
     if c.algo in PLAN:
@@ -19,9 +23,21 @@ def train(c, path, tick):
 
 
 def tabular(c, path, tick):
-    env = make(c)
+    stages = c.curriculum + [c.layout]
+    stage = 0
+    outcomes = []
+    history = []
+    stage_start = 0
+    env = make(c.model_copy(update={"layout": stages[stage]}))
     rng = np.random.default_rng(c.seed)
     q = np.zeros((env.observation_space.n, env.action_space.n))
+    if c.parent:
+        old = np.load(path.parent / c.parent / "model.npy", allow_pickle=False)
+        if old.shape != q.shape or not np.isfinite(old).all():
+            raise ValueError("Incompatible or invalid Q-table")
+        q[:] = old
+    visits = np.zeros_like(q, dtype=int)
+    sample = []
     s, _ = env.reset(seed=c.seed)
     episode = []
 
@@ -31,7 +47,9 @@ def tabular(c, path, tick):
     eps = c.epsilon
     a = choose(s)
     for i in range(1, c.steps + 1):
-        n, r, end, limit, _ = env.step(a)
+        n, r, end, limit, info = env.step(a)
+        visits[s, a] += 1
+        before = float(q[s, a])
         eps = c.epsilon * (1 - i / c.steps)
         b = choose(n)
         if c.algo == "Monte Carlo":
@@ -49,14 +67,52 @@ def tabular(c, path, tick):
             if c.algo == "Expected SARSA":
                 target = (1 - eps) * target + eps * q[n].mean()
             q[s, a] += c.lr * (r + c.gamma * (0 if end else target) - q[s, a])
+        if i <= 50 or i % max(1, c.steps // 250) == 0:
+            sample.append(
+                [
+                    i,
+                    int(s),
+                    int(a),
+                    float(r),
+                    int(n),
+                    bool(end),
+                    bool(limit),
+                    before,
+                    float(q[s, a]),
+                    eps,
+                ]
+            )
+        if i == c.steps // 2:
+            np.save(path / "midpoint.npy", q)
         tick(i, n, a, r, end or limit)
         if end or limit:
+            outcomes.append(int(info.get("goal", False)))
+            if stage < len(stages) - 1 and (
+                (len(outcomes) >= 10 and np.mean(outcomes[-10:]) >= c.threshold)
+                or i >= c.steps * (stage + 1) // len(stages)
+            ):
+                history.append(
+                    dict(
+                        stage=stage,
+                        start=stage_start,
+                        stop=i,
+                        success=float(np.mean(outcomes)),
+                    )
+                )
+                outcomes = []
+                stage += 1
+                stage_start = i
+                env.close()
+                env = make(c.model_copy(update={"layout": stages[stage]}))
             s, _ = env.reset()
             a = choose(s)
         else:
             s, a = n, b
     np.save(path / "model.npy", q)
     env.close()
+    return dict(
+        visits=visits.tolist(), transitions=sample, stages=history, finalStage=stage
+    )
 
 
 def deep(c, path, tick):
