@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
-from backend.world import Config, WORLDS, TAB, make
+from backend.world import TEAM, Config, WORLDS, TAB, make
 from backend.evaluate import evaluate
 from backend.train import tabular, deep
 
 
-@pytest.mark.parametrize("name", WORLDS)
+@pytest.mark.parametrize("name", sorted(set(WORLDS) - set(TEAM)))
 def test_env(name):
     env = make(Config(env=name, algo=WORLDS[name][0]))
     s, _ = env.reset(seed=42)

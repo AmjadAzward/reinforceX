@@ -1,3 +1,4 @@
+from .team import TEAM, METHODS
 import gymnasium as gym
 from gymnasium import spaces
 from pydantic import BaseModel, Field, model_validator, ConfigDict
@@ -25,6 +26,9 @@ for name, methods in WORLDS.items():
         methods.append("DDPG")
     if name in ["GridWorld", "FrozenLake-v1"]:
         methods.extend(PLAN)
+
+
+WORLDS.update({env: list(METHODS) for env in TEAM})
 
 
 class Config(BaseModel):

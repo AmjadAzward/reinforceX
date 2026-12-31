@@ -3,6 +3,10 @@ import numpy as np
 
 
 def evaluate(c, path, check=lambda: None):
+    from .team import TEAM, run
+
+    if c.env in TEAM:
+        return run(c, path, check=check)
     result = {}
     if c.algo in TABLE:
         q = np.load(path / "model.npy")

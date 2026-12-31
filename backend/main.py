@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from .world import WORLDS, Config, TABLE, NEURAL, PLAN
+from .team import METHODS, TEAM
 from .jobs import save, work
 
 app = FastAPI(title="ReinforceX")
@@ -27,7 +28,11 @@ def worlds():
         for methods in WORLDS.values()
         for a in methods
     }
-    return dict(options=WORLDS, defaults=Config(), sources=sources, planners=PLAN)
+    for method in METHODS:
+        sources[method] = "ReinforceX · PettingZoo " + version("pettingzoo")
+    return dict(
+        teams=TEAM, options=WORLDS, defaults=Config(), sources=sources, planners=PLAN
+    )
 
 
 def read(folder):
@@ -86,9 +91,9 @@ def download(uid: UUID):
         raise HTTPException(409, "No completed model")
     ext = (
         "npy"
-        if d["config"]["algo"] in TABLE
+        if d["config"]["algo"] in TABLE + METHODS[:2]
         else "pt"
-        if d["config"]["algo"] in NEURAL
+        if d["config"]["algo"] in NEURAL + METHODS[2:]
         else "zip"
     )
     return FileResponse(root / str(uid) / ("model." + ext), filename=f"{uid}.{ext}")

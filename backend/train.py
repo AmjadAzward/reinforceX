@@ -3,6 +3,10 @@ from .world import make, TAB, PLAN, NEURAL
 
 
 def train(c, path, tick):
+    from .team import TEAM, run
+
+    if c.env in TEAM:
+        return run(c, path, tick)
     if c.algo in PLAN:
         from .planning import solve
 
