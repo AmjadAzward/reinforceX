@@ -3,10 +3,17 @@ name = "reinforcex"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.170.8",
+    "pettingzoo>=1.28.0",
+    "psutil>=7.2.2",
     "pygame>=2.6.1",
+    "reportlab>=5.2.0",
+    "sqlalchemy>=2.1.10",
     "stable-baselines3>=2.9.2",
+    "tensorboard>=2.22.0",
     "uvicorn>=0.58.0",
+    "websockets>=17.4",
 ]
 
 [dependency-groups]
