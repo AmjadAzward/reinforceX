@@ -247,3 +247,58 @@ summary {
     font-size: 18px;
   }
 }
+footer {
+  flex-wrap: wrap;
+}
+details {
+  padding: 8px 0;
+}
+aside > details,
+aside > input {
+  margin: 8px 18px;
+}
+details input {
+  max-width: 100%;
+}
+aside > fieldset {
+  max-height: 650px;
+  overflow: auto;
+}
+fieldset small {
+  display: block;
+  margin-bottom: 10px;
+}
+fieldset summary {
+  color: #d7e8ff;
+}
+button:disabled:not(.grid button) {
+  opacity: 0.55;
+  cursor: default;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 13px monospace;
+  text-align: right;
+}
+td,
+th {
+  border-bottom: 1px solid #293745;
+  padding: 10px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 320px;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #192631;
+  color: #14b8a6;
+}
+@media (max-width: 980px) {
+  article,
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
