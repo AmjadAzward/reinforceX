@@ -32,7 +32,12 @@ def evaluate(c, path, check=lambda: None):
         def predict(s):
             return model.predict(s, deterministic=True)[0]
 
-    for label in ["trained", "random"]:
+    from .sim import RESOURCES
+
+    labels = ["trained", "random"]
+    if c.env in RESOURCES:
+        labels += ["fixed", "heuristic"]
+    for label in labels:
         env = make(c)
         scores = []
         for i in range(10):
@@ -44,6 +49,15 @@ def evaluate(c, path, check=lambda: None):
             while True:
                 check()
                 a = predict(s) if label == "trained" else env.action_space.sample()
+                if label == "fixed":
+                    a = 2
+                if label == "heuristic":
+                    a = {
+                        "Inventory": 4 if s[0] < c.demand else 0,
+                        "Battery": 4 if np.sin((s[4] + 1) / 5) < 0 else 0,
+                        "Queue": min(4, round(4 * (s[0] + c.demand) / c.capacity)),
+                        "Traffic": 3 if s[0] > s[1] else 1,
+                    }[c.env]
                 s, r, end, limit, _ = env.step(a)
                 total += r
                 frames.append(

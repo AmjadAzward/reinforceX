@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from .world import WORLDS, Config, TABLE, NEURAL, PLAN
 from .team import METHODS, TEAM
+from .sim import CONTINUOUS, GAMES, RESOURCES
 from .jobs import save, work
 
 app = FastAPI(title="ReinforceX")
@@ -31,7 +32,14 @@ def worlds():
     for method in METHODS:
         sources[method] = "ReinforceX · PettingZoo " + version("pettingzoo")
     return dict(
-        teams=TEAM, options=WORLDS, defaults=Config(), sources=sources, planners=PLAN
+        games=GAMES,
+        resources=RESOURCES,
+        simulations=CONTINUOUS,
+        teams=TEAM,
+        options=WORLDS,
+        defaults=Config(),
+        sources=sources,
+        planners=PLAN,
     )
 
 

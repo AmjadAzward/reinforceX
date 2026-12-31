@@ -1,3 +1,4 @@
+from .sim import CONTINUOUS, GAMES, RESOURCES, simulation
 from .team import TEAM, METHODS
 import gymnasium as gym
 from gymnasium import spaces
@@ -19,6 +20,10 @@ WORLDS = {
 }
 
 
+for task in CONTINUOUS:
+    WORLDS[task] = ["PPO", "SAC", "TD3", "A2C"]
+for task in GAMES + RESOURCES:
+    WORLDS[task] = ["DQN", "PPO", "A2C"]
 for name, methods in WORLDS.items():
     if "DQN" in methods:
         methods.extend(NEURAL)
@@ -41,6 +46,10 @@ class Config(BaseModel):
     gamma: float = Field(0.97, ge=0, le=1)
     epsilon: float = Field(0.9, ge=0, le=1)
     width: int = Field(32, ge=4, le=128)
+    horizon: int = Field(200, ge=10, le=900)
+    capacity: int = Field(12, ge=2, le=100)
+    demand: float = Field(3, ge=0.1, le=50)
+    bend: float = Field(4, ge=0, le=10)
     layers: list[int] = Field(default_factory=list, max_length=4)
     batch: int = Field(32, ge=2, le=256)
     buffer: int = Field(10000, ge=64, le=30000)
@@ -117,8 +126,10 @@ class Grid(gym.Env):
 
 
 def make(c):
+    if c.env in CONTINUOUS + GAMES + RESOURCES:
+        return simulation(c)
     return (
-        gym.wrappers.TimeLimit(Grid(c), 200)
+        gym.wrappers.TimeLimit(Grid(c), c.horizon)
         if c.env == "GridWorld"
         else gym.make(c.env)
     )
