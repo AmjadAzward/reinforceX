@@ -40,6 +40,8 @@ export type Run = {
   status: string;
   step: number;
   returns: number[];
+  episodeSteps?: number[];
+  episodeSeconds?: number[];
   state?: State;
   action?: State;
   reward?: number;

@@ -13,6 +13,8 @@ import {
 export default function Dashboard() {
   const [runs, set] = useState<Run[]>([]),
     [sys, system] = useState<Record<string, string | number | boolean>>({}),
+    [axis, align] = useState("episode"),
+    [smooth, toggleSmooth] = useState(false),
     [editing, edit] = useState<Run>(),
     [archived, toggle] = useState(false),
     [q, search] = useState(""),
@@ -61,6 +63,31 @@ export default function Dashboard() {
       {selected.length > 0 && (
         <aside>
           <h3>Episode returns · up to four runs</h3>
+          <footer>
+            <select
+              aria-label="Chart alignment"
+              value={axis}
+              style={{ width: "auto" }}
+              onChange={(e) => align(e.target.value)}
+            >
+              <option value="episode">Episode</option>
+              <option value="steps">Training steps</option>
+              <option value="seconds">Elapsed seconds</option>
+            </select>
+            <label>
+              Overlay trailing 10-episode mean
+              <input
+                type="checkbox"
+                checked={smooth}
+                onChange={(e) => toggleSmooth(e.target.checked)}
+              />
+            </label>
+          </footer>
+          {axis !== "episode" && selected.some((r) => !r.episodeSteps) && (
+            <p>
+              Older runs without timing metadata appear only in episode view.
+            </p>
+          )}
           <ResponsiveContainer width="100%" height={240}>
             <LineChart>
               <XAxis
@@ -71,20 +98,38 @@ export default function Dashboard() {
               <YAxis />
               <Tooltip />
               <Legend />
-              {selected.map((r, i) => (
-                <Line
-                  key={r.id}
-                  name={r.config.algo + " " + r.id.slice(0, 6)}
-                  data={r.returns.map((reward, i) => ({
-                    episode: i + 1,
-                    reward,
-                  }))}
-                  dataKey="reward"
-                  stroke={colors[i]}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              ))}
+              {selected.flatMap((r, i) => {
+                const stamps =
+                  axis === "steps"
+                    ? r.episodeSteps
+                    : axis === "seconds"
+                      ? r.episodeSeconds
+                      : undefined;
+                if (axis !== "episode" && !stamps) return [];
+                const name = r.config.algo + " " + r.id.slice(0, 6);
+                const data = r.returns.map((reward, j) => ({
+                  episode: stamps?.[j] ?? j + 1,
+                  reward,
+                  average:
+                    r.returns
+                      .slice(Math.max(j - 9, 0), j + 1)
+                      .reduce((a, b) => a + b, 0) / Math.min(j + 1, 10),
+                }));
+                return (smooth ? ["reward", "average"] : ["reward"]).map(
+                  (key) => (
+                    <Line
+                      key={r.id + key}
+                      name={name + " " + key}
+                      data={data}
+                      dataKey={key}
+                      stroke={colors[i]}
+                      strokeDasharray={key === "average" ? "5 3" : undefined}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  ),
+                );
+              })}
             </LineChart>
           </ResponsiveContainer>
           {selected.map((r) => (
