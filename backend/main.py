@@ -123,6 +123,14 @@ def history():
     return entries
 
 
+def usage():
+    return sum(f.stat().st_size for f in root.glob("*/*") if f.is_file() and f.exists())
+
+
+def storage_limit():
+    return int(os.getenv("RX_STORAGE_MB", "4096")) * 1024**2
+
+
 def advance():
     global worker
     if not queue:
@@ -141,8 +149,14 @@ def monitor(proc, folder):
 
     started = time.monotonic()
     reason = "Worker interrupted"
+    last_storage_check = 0
     while proc.is_alive():
         try:
+            if time.monotonic() - last_storage_check > 5:
+                last_storage_check = time.monotonic()
+                if usage() > storage_limit():
+                    reason = "Workspace storage budget exceeded"
+                    proc.terminate()
             if (
                 time.monotonic() - started > 3600
                 or psutil.Process(proc.pid).memory_info().rss
@@ -150,7 +164,7 @@ def monitor(proc, folder):
             ):
                 reason = "Worker exceeded time or memory budget"
                 proc.terminate()
-        except psutil.NoSuchProcess:
+        except (psutil.NoSuchProcess, FileNotFoundError):
             pass
         proc.join(0.5)
     with lock:
@@ -177,6 +191,8 @@ def reevaluate(uid: UUID, config: Config):
 
 def enqueue(config, source=None):
     with lock:
+        if usage() >= storage_limit() or shutil.disk_usage(root).free < 256 * 1024**2:
+            raise HTTPException(507, "Release local storage before training")
         if len(queue) >= 8 or len(catalog.history()) >= 500:
             raise HTTPException(429, "Queue or local history limit reached")
         if source:
@@ -366,6 +382,7 @@ def system():
         queue=len(queue),
         active=worker is not None,
         limitMB=int(os.getenv("RX_RAM_MB", "2048")),
+        storageLimitMB=storage_limit() // 1024**2,
         diskMB=round(shutil.disk_usage(root).free / 1024**2),
     )
 

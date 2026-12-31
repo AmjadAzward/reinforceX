@@ -10,17 +10,22 @@ from .evaluate import evaluate
 def benchmark(config):
     with tempfile.TemporaryDirectory() as d:
         path = Path(d)
+        steps = 0
         rewards = []
 
         def record(i, s, a, r, done):
-            rewards.append(float(r)) if r is not None else None
+            nonlocal steps
+            steps = i
+            if r is not None:
+                rewards.append(float(r))
 
         train(config, path, record)
         data = evaluate(config, path)
         return dict(
             config=config.model_dump(),
-            steps=len(rewards),
-            training_reward=sum(rewards),
+            steps=steps,
+            interactions=len(rewards),
+            training_reward=sum(rewards) if rewards else None,
             **{k: data[k] for k in ("trained", "random")},
             mean=statistics.mean(data["trained"]),
             baseline=statistics.mean(data["random"]),

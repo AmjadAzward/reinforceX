@@ -18,6 +18,7 @@ def work(folder):
     p = folder / "run.json"
     data = json.loads(p.read_text())
     c = Config(**data["config"])
+    data.update(episodeSteps=[], episodeSeconds=[])
     start = time.monotonic()
     last = start
     total = 0.0
@@ -45,6 +46,8 @@ def work(folder):
             return
         total += float(r)
         if done:
+            data["episodeSteps"].append(i)
+            data["episodeSeconds"].append(round(time.monotonic() - start, 5))
             data["returns"].append(total)
             total = 0.0
         if time.monotonic() - last > 0.08 or i >= c.steps:
@@ -98,5 +101,6 @@ def work(folder):
     except InterruptedError:
         status("cancelled")
     except Exception as exc:
+        data = json.loads(p.read_text())
         data["error"] = str(exc)
         status("failed")
