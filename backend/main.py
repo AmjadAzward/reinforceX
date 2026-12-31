@@ -12,6 +12,8 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
+from fastapi.middleware.cors import CORSMiddleware
+from .access import Access
 from .catalog import Catalog
 from .jobs import save, work
 from .play import Play, play
@@ -43,6 +45,14 @@ async def lifespan(app):
 
 
 app = FastAPI(title="ReinforceX", lifespan=lifespan)
+app.add_middleware(Access)
+if os.getenv("RX_ORIGINS"):
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=os.environ["RX_ORIGINS"].split(","),
+        allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
 root = Path(os.getenv("RX_ROOT", "runs"))
 lock = threading.Lock()
 worker = None
@@ -91,7 +101,21 @@ def read(folder):
 
 @app.get("/api/runs")
 def history():
-    return catalog.history()
+    entries = catalog.history()
+    for entry in entries:
+        if entry["status"] not in finished:
+            try:
+                current = read(root / entry["id"])
+                entry.update(
+                    {
+                        k: current[k]
+                        for k in ["status", "step", "trained", "random", "seconds"]
+                        if k in current
+                    }
+                )
+            except (HTTPException, FileNotFoundError):
+                pass
+    return entries
 
 
 def advance():
@@ -125,6 +149,9 @@ def monitor(proc, folder):
             pass
         proc.join(0.5)
     with lock:
+        if not folder.exists():
+            advance()
+            return
         d = read(folder)
         if d["status"] not in finished:
             d.update(status="failed", error=reason)
@@ -135,7 +162,6 @@ def monitor(proc, folder):
 
 @app.post("/api/runs")
 def start(config: Config):
-    global worker
     with lock:
         if len(queue) >= 8 or len(catalog.history()) >= 500:
             raise HTTPException(429, "Queue or local history limit reached")
@@ -284,6 +310,9 @@ def events(uid: UUID):
 
 @app.websocket("/api/runs/{uid}/ws")
 async def socket(ws: WebSocket, uid: UUID):
+    if not (root / str(uid) / "run.json").exists():
+        await ws.close(code=1008)
+        return
     await ws.accept()
     try:
         async for data in changes(uid):
