@@ -1,0 +1,100 @@
+import gymnasium as gym
+from gymnasium import spaces
+from pydantic import BaseModel, Field, model_validator, ConfigDict
+from typing import Literal
+
+TAB = ("Q-Learning", "SARSA", "Expected SARSA", "Monte Carlo")
+WORLDS = {
+    "GridWorld": list(TAB) + ["DQN", "PPO", "A2C"],
+    "FrozenLake-v1": list(TAB) + ["DQN", "PPO", "A2C"],
+    "Taxi-v3": list(TAB) + ["DQN", "PPO", "A2C"],
+    "CartPole-v1": ["DQN", "PPO", "A2C"],
+    "MountainCar-v0": ["DQN", "PPO", "A2C"],
+    "Pendulum-v1": ["SAC", "TD3", "PPO", "A2C"],
+    "MountainCarContinuous-v0": ["SAC", "TD3", "PPO", "A2C"],
+}
+
+
+class Config(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    env: str = "GridWorld"
+    algo: str = "Q-Learning"
+    seed: int = Field(42, ge=0, le=10000000)
+    steps: int = Field(5000, ge=1, le=100000)
+    lr: float = Field(0.2, gt=0, le=1)
+    gamma: float = Field(0.97, ge=0, le=1)
+    epsilon: float = Field(0.9, ge=0, le=1)
+    width: int = Field(32, ge=4, le=128)
+    goal: float = Field(10, ge=-100, le=100)
+    cost: float = Field(-0.05, ge=-10, le=10)
+    hazard: float = Field(-5, ge=-100, le=100)
+    layout: str = Field(
+        "S.......\n.###..#.\n...#..#.\n.X...##.\n.###....\n...#.X#.\n.#....#.\n......#G",
+        max_length=420,
+    )
+
+    @model_validator(mode="after")
+    def validate_world(self):
+        if self.algo not in WORLDS.get(self.env, []):
+            raise ValueError("Incompatible environment and algorithm")
+        rows = self.layout.splitlines()
+        if (
+            not 2 <= len(rows) <= 20
+            or not 2 <= len(rows[0]) <= 20
+            or any(len(r) != len(rows[0]) for r in rows)
+            or set(self.layout) - set("SGX.#\n")
+            or any(self.layout.count(k) != 1 for k in "SG")
+        ):
+            raise ValueError("Use a rectangular grid with one start and one goal")
+        todo = [divmod(self.layout.replace("\n", "").index("S"), len(rows[0]))]
+        seen = set(todo)
+        for y, x in todo:
+            if rows[y][x] == "G":
+                return self
+            for i, j in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if (
+                    0 <= i < len(rows)
+                    and 0 <= j < len(rows[0])
+                    and rows[i][j] not in "#X"
+                    and (i, j) not in seen
+                ):
+                    seen.add((i, j))
+                    todo.append((i, j))
+        raise ValueError("Goal is unreachable")
+
+
+class Grid(gym.Env):
+    def __init__(self, c):
+        self.c = c
+        self.tiles = c.layout.replace("\n", "")
+        self.w = len(c.layout.splitlines()[0])
+        self.observation_space = spaces.Discrete(len(self.tiles))
+        self.action_space = spaces.Discrete(4)
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        self.s = self.tiles.index("S")
+        return self.s, {}
+
+    def step(self, a):
+        y, x = divmod(self.s, self.w)
+        dy, dx = [(-1, 0), (0, 1), (1, 0), (0, -1)][a]
+        n = self.s + dy * self.w + dx
+        if 0 <= x + dx < self.w and 0 <= n < len(self.tiles) and self.tiles[n] != "#":
+            self.s = n
+        t = self.tiles[self.s]
+        return (
+            self.s,
+            {"G": self.c.goal, "X": self.c.hazard}.get(t, self.c.cost),
+            t in "GX",
+            False,
+            {},
+        )
+
+
+def make(c):
+    return (
+        gym.wrappers.TimeLimit(Grid(c), 200)
+        if c.env == "GridWorld"
+        else gym.make(c.env)
+    )
