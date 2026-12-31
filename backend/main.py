@@ -1,20 +1,23 @@
-import json, multiprocessing, threading
+import json
+import multiprocessing
+import os
+import shutil
+import threading
+import time
+from collections import deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from .world import WORLDS, Config, TABLE, NEURAL, PLAN
-from .team import METHODS, TEAM
-from .sim import CONTINUOUS, GAMES, RESOURCES
-from .jobs import save, work
 
-from .play import play, Play
-from .world import TAB
-
-import time, os, shutil
-from contextlib import asynccontextmanager
-from collections import deque
 from .catalog import Catalog
+from .jobs import save, work
+from .play import Play, play
+from .sim import CONTINUOUS, GAMES, RESOURCES
+from .team import METHODS, TEAM
+from .world import NEURAL, PLAN, TAB, TABLE, WORLDS, Config
 
 finished = {"failed", "cancelled", "complete"}
 queue = deque()
@@ -226,3 +229,79 @@ def remove(uid: UUID):
         shutil.rmtree(root / str(uid))
         catalog.remove(str(uid))
         return {"deleted": str(uid)}
+
+
+import asyncio
+
+from fastapi import WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
+
+from .reports import export
+
+
+@app.get("/api/runs/{uid}/export/{fmt}")
+def reports(uid: UUID, fmt: str):
+    d = report(uid)
+    if d["status"] != "complete":
+        raise HTTPException(409, "Incomplete run")
+    return export(d, fmt)
+
+
+@app.get("/api/runs/{uid}/midpoint")
+def midpoint(uid: UUID):
+    p = root / str(uid) / "midpoint.npy"
+    if not p.exists() or report(uid)["status"] != "complete":
+        raise HTTPException(404, "No midpoint table")
+    return FileResponse(p, filename=f"{uid}-midpoint.npy")
+
+
+async def changes(uid):
+    previous = None
+    while True:
+        snapshot = await asyncio.to_thread(report, uid)
+        if snapshot != previous:
+            yield snapshot
+            previous = snapshot
+        if snapshot["status"] in finished:
+            return
+        await asyncio.sleep(0.25)
+
+
+@app.get("/api/runs/{uid}/events")
+def events(uid: UUID):
+    report(uid)
+
+    async def stream():
+        async for data in changes(uid):
+            yield "data: " + json.dumps(data) + "\n\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.websocket("/api/runs/{uid}/ws")
+async def socket(ws: WebSocket, uid: UUID):
+    await ws.accept()
+    try:
+        async for data in changes(uid):
+            await ws.send_json(data)
+        await ws.close()
+    except WebSocketDisconnect:
+        pass
+
+
+@app.get("/api/system")
+def system():
+    import psutil
+
+    return dict(
+        cpu=psutil.cpu_percent(),
+        availableMB=round(psutil.virtual_memory().available / 1024**2),
+        queue=len(queue),
+        active=worker is not None,
+        limitMB=int(os.getenv("RX_RAM_MB", "2048")),
+        diskMB=round(shutil.disk_usage(root).free / 1024**2),
+    )

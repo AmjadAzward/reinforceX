@@ -14,6 +14,12 @@ def test_queue(tmp_path, monkeypatch):
                 break
             time.sleep(0.1)
         assert api.get(f"/api/runs/{first}").json()["status"] == "complete"
+        base = f"/api/runs/{first}"
+        assert api.get(base + "/export/pdf").content.startswith(b"%PDF")
+        assert len(api.get(base + "/export/csv").text.splitlines()) == 11
+        assert api.get(base + "/events").text.startswith("data: ")
+        with api.websocket_connect(base + "/ws") as socket:
+            assert socket.receive_json()["status"] == "complete"
         assert len(api.get("/api/runs").json()) == 2
         assert api.delete(f"/api/runs/{second}").is_success
         assert api.get(f"/api/runs/{second}").status_code == 404
