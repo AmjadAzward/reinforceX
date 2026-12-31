@@ -1,0 +1,8 @@
+{
+  "base": {"env":"GridWorld","algo":"Q-Learning","steps":5000,"episodes":10},
+  "space":{"lr":[0.05,0.2,0.5],"gamma":[0.95,0.97]},
+  "mode":"random",
+  "limit":3,
+  "seeds":[41,42],
+  "objective":"goals"
+}
