@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://reinforcex.vercel.app">Launch live demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#first-experiment">First experiment</a> ·
   <a href="#environments-and-methods">Environments and methods</a> ·
@@ -18,6 +19,10 @@
 </p>
 
 ReinforceX lets you design a task, train a policy and replay the decisions that produced its score. Change a reward, move an obstacle or add a second agent, then compare the results on the same evaluation seeds.
+
+**[Try the browser edition](https://reinforcex.vercel.app/studio)** to train in eight environments with tabular methods, behavior cloning or multi-agent Q-learning. Keep the page open while training. Completed runs stay in this browser’s IndexedDB. Download models and reports before clearing site data. The local setup below includes the Python worker, deep learning methods and server-side exports.
+
+Vercel builds `frontend` from `main`. To test the hosted edition locally, run `NEXT_PUBLIC_RX_BROWSER=1 npm run dev` inside `frontend` after installing dependencies. With Playwright Chromium installed, run `BROWSER_URL=http://localhost:3000 node tests/browser.cjs` from the same directory.
 
 **Why inspect the replay?** In one [recorded GridWorld experiment](docs/benchmarking.md), an agent earned 200 points and never reached the flag. It earned a point for every move, so finishing early cost it future rewards. You can reproduce that experiment in the browser.
 
