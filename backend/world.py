@@ -70,6 +70,22 @@ class Config(BaseModel):
     layers: list[int] = Field(default_factory=list, max_length=4)
     batch: int = Field(32, ge=2, le=256)
     buffer: int = Field(10000, ge=64, le=30000)
+    rollout: int = Field(32, ge=2, le=512)
+    epochs: int = Field(4, ge=1, le=20)
+    ppoClip: float = Field(0.2, ge=0.01, le=0.95)
+    gae: float = Field(0.95, ge=0.0, le=1)
+    entropy: float = Field(0.0, ge=0.0, le=2)
+    vf: float = Field(0.5, ge=0.0, le=5)
+    gradNorm: float = Field(0.5, ge=0.01, le=20)
+    tau: float = Field(0.005, ge=1e-05, le=1)
+    initialSteps: int = Field(32, ge=0, le=10000)
+    frequency: int = Field(4, ge=1, le=32)
+    gradients: int = Field(1, ge=1, le=8)
+    targetInterval: int = Field(1000, ge=1, le=20000)
+    epsilonEnd: float = Field(0.05, ge=0.0, le=1)
+    exploreFraction: float = Field(0.1, ge=0.0001, le=1)
+    sacEntropy: float = Field(0.0, ge=0.0, le=10)
+    targetEntropy: float = Field(0.0, ge=-100.0, le=0.0)
     activation: Literal["ReLU", "Tanh", "ELU"] = "ReLU"
     goal: float = Field(10, ge=-100, le=100)
     cost: float = Field(-0.05, ge=-10, le=10)
@@ -85,6 +101,10 @@ class Config(BaseModel):
             raise ValueError("Incompatible environment and algorithm")
         if self.batch > self.buffer or any(w < 2 or w > 256 for w in self.layers):
             raise ValueError("Invalid network or buffer size")
+        if self.algo == "PPO" and self.rollout % self.batch:
+            raise ValueError("PPO batch size must divide rollout length")
+        if self.algo == "DQN" and self.epsilonEnd > self.epsilon:
+            raise ValueError("Final epsilon must not exceed initial epsilon")
         if self.algo in PLAN and self.gamma == 1:
             raise ValueError("Planning requires a discount below one")
         if self.algo == "Behavior cloning" and (

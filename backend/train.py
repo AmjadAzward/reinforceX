@@ -135,13 +135,40 @@ def deep(c, path, tick):
             return True
 
     opts = {
-        "PPO": dict(n_steps=32, batch_size=32, n_epochs=4),
+        "PPO": dict(
+            n_steps=c.rollout,
+            batch_size=c.batch,
+            n_epochs=c.epochs,
+            clip_range=c.ppoClip,
+            gae_lambda=c.gae,
+            ent_coef=c.entropy,
+            vf_coef=c.vf,
+            max_grad_norm=c.gradNorm,
+        ),
         "A2C": dict(n_steps=5),
     }.get(
-        c.algo, dict(buffer_size=c.buffer, batch_size=c.batch, learning_starts=c.batch)
+        c.algo,
+        dict(buffer_size=c.buffer, batch_size=c.batch, learning_starts=c.initialSteps),
     )
     if c.algo == "DQN":
-        opts.update(exploration_initial_eps=c.epsilon)
+        opts.update(
+            exploration_initial_eps=c.epsilon,
+            exploration_final_eps=c.epsilonEnd,
+            exploration_fraction=c.exploreFraction,
+            target_update_interval=c.targetInterval,
+            train_freq=c.frequency,
+            gradient_steps=c.gradients,
+        )
+    elif c.algo == "SAC":
+        opts.update(
+            ent_coef=c.sacEntropy or "auto",
+            target_entropy=c.targetEntropy or "auto",
+            tau=c.tau,
+            train_freq=c.frequency,
+            gradient_steps=c.gradients,
+        )
+    elif c.algo in ("DDPG", "TD3"):
+        opts.update(tau=c.tau)
     agent = getattr(sb, c.algo)(
         "MlpPolicy",
         make(c),
@@ -163,6 +190,22 @@ def deep(c, path, tick):
     agent.get_env().close()
     return dict(
         **summary,
+        parameters=sum(
+            p.numel()
+            for p in agent.policy.parameters()
+            if p.requires_grad
+            and not any(
+                p is param
+                for name, module in agent.policy.named_children()
+                if "target" in name
+                for param in module.parameters()
+            )
+        ),
+        network=[
+            dict(name=name, inputs=m.in_features, outputs=m.out_features)
+            for name, m in agent.policy.named_modules()
+            if isinstance(m, torch.nn.Linear) and "target" not in name
+        ],
         updates=agent._n_updates,
         metrics={
             k: float(v)

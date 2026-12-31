@@ -126,4 +126,14 @@ def neural(c, path, tick):
             )
         )
     )
-    return dict(**summary, loss=losses[-1000:], updates=len(losses))
+    return dict(
+        parameters=sum(p.numel() for p in net.parameters()),
+        network=[
+            dict(name=name, inputs=m.in_features, outputs=m.out_features)
+            for name, m in net.named_modules()
+            if isinstance(m, nn.Linear)
+        ],
+        **summary,
+        loss=losses[-1000:],
+        updates=len(losses),
+    )
