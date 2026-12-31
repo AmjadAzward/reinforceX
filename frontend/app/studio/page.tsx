@@ -169,6 +169,26 @@ export default function Lab() {
       send(false);
     }
   }
+  async function loadEpisode(value: string) {
+    play(false);
+    try {
+      const result = await api(path + "/episodes/" + value);
+      load(result);
+      choose(value);
+      seek(0);
+      baseline(!value.startsWith("trained/"));
+    } catch (e) {
+      error(String(e));
+    }
+  }
+  const scores: Record<string, number[] | undefined> = {
+    trained: run?.trained,
+    random: run?.random,
+    stress: run?.stress,
+    fixed: run?.fixed,
+    heuristic: run?.heuristic,
+  };
+  const missed = run?.trainedSummary?.successes.findIndex((x) => !x) ?? -1;
   const moves = human?.frames.slice(1).map((f) => Number(f[1])) || [];
   const observed = human?.frames.at(-1) || frame;
   const state = observed?.[0] ?? run?.state;
@@ -371,39 +391,61 @@ export default function Lab() {
                 {speed === 240 ? "1×" : speed === 60 ? "4×" : "0.4×"}
               </button>
               {run?.archive ? (
-                <select
-                  aria-label="Replay episode"
-                  style={{ width: "auto", margin: 0 }}
-                  value={episode}
-                  onChange={async (e) => {
-                    const value = e.target.value;
-                    play(false);
-                    try {
-                      const result = await api(path + "/episodes/" + value);
-                      load(result);
-                      choose(value);
-                      seek(0);
-                      baseline(!value.startsWith("trained/"));
-                    } catch (e) {
-                      error(String(e));
-                    }
-                  }}
-                >
-                  {[
-                    "trained",
-                    "random",
-                    ...(run.stress ? ["stress"] : []),
-                    ...(run.fixed ? ["fixed", "heuristic"] : []),
-                  ].map((policy) => (
-                    <optgroup key={policy} label={policy}>
-                      {Array.from({ length: c.episodes }, (_, i) => (
-                        <option key={i} value={policy + "/" + i}>
-                          {policy} · {i + 1}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <>
+                  <select
+                    aria-label="Replay episode"
+                    style={{ width: "auto", margin: 0 }}
+                    value={episode}
+                    onChange={(e) => loadEpisode(e.target.value)}
+                  >
+                    {[
+                      "trained",
+                      "random",
+                      ...(run.stress ? ["stress"] : []),
+                      ...(run.fixed ? ["fixed", "heuristic"] : []),
+                    ].map((policy) => (
+                      <optgroup key={policy} label={policy}>
+                        {Array.from({ length: c.episodes }, (_, i) => (
+                          <option key={i} value={policy + "/" + i}>
+                            {policy} · {i + 1} ·{" "}
+                            {scores[policy]?.[i]?.toFixed(2) ?? "—"}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {run.trained?.length ? (
+                    <>
+                      <button
+                        onClick={() =>
+                          loadEpisode(
+                            "trained/" +
+                              run.trained!.indexOf(Math.max(...run.trained!)),
+                          )
+                        }
+                      >
+                        Best return
+                      </button>
+                      <button
+                        onClick={() =>
+                          loadEpisode(
+                            "trained/" +
+                              run.trained!.indexOf(Math.min(...run.trained!)),
+                          )
+                        }
+                      >
+                        Worst return
+                      </button>
+                      {missed >= 0 && (
+                        <button
+                          onClick={() => loadEpisode("trained/" + missed)}
+                        >
+                          First failure
+                        </button>
+                      )}
+                    </>
+                  ) : null}
+                </>
               ) : (
                 <button
                   onClick={() => {
