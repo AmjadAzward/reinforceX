@@ -184,6 +184,14 @@ export function Setup({ c, registry: r, change }: Props) {
       {c.env === "DriveLab" && number("bend")}
       {(grid || game || res || r.simulations.includes(c.env)) &&
         number("horizon")}
+      <label>
+        TensorBoard
+        <input
+          type="checkbox"
+          checked={c.tensorboard}
+          onChange={(e) => change({ tensorboard: e.target.checked })}
+        />
+      </label>
       {!team && number("noise", "Stress probability")}
       {clone && (
         <small>

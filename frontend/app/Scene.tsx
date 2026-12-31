@@ -6,11 +6,13 @@ export function Scene({
   layout,
   state,
   q,
+  heat,
   edit,
 }: {
   env: string;
   layout: string;
   state?: State;
+  heat?: number[][];
   q?: number[][];
   edit?: (s: string) => void;
 }) {
@@ -74,6 +76,8 @@ export function Scene({
       </svg>
     );
   }
+  const counts = heat?.map((row) => row.reduce((x, y) => x + y, 0)) || [];
+  const maximum = Math.max(1, ...counts);
   const tiles = layout.replaceAll("\n", ""),
     w = layout.split("\n")[0].length;
   return (
@@ -90,8 +94,18 @@ export function Scene({
         return (
           <button
             key={i}
+            aria-label={"Cell " + i + " " + t}
+            style={
+              heat && t === "."
+                ? {
+                    background:
+                      "rgba(20,184,166," + Math.sqrt(counts[i] / maximum) + ")",
+                  }
+                : undefined
+            }
             disabled={!edit}
             title={
+              (heat ? "Visits " + counts[i] + " · " : "") +
               "State " +
               i +
               " " +

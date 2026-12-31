@@ -27,10 +27,17 @@ export default function Lab() {
     [history, list] = useState<Run[]>([]),
     [err, error] = useState(""),
     [index, seek] = useState(0),
+    [heat, color] = useState(false),
+    [episode, choose] = useState("trained/0"),
+    [archive, load] = useState<{
+      frames: Frame[];
+      components: Record<string, number>[];
+    }>(),
     [random, baseline] = useState(false),
     [playing, play] = useState(false);
   const busy = run && !["complete", "failed", "cancelled"].includes(run.status);
-  const frames = random ? run?.randomReplay : run?.trainedReplay;
+  const frames =
+    archive?.frames ?? (random ? run?.randomReplay : run?.trainedReplay);
   const frame = frames?.[index];
   const path = "runs/" + run?.id;
   useEffect(() => {
@@ -92,6 +99,9 @@ export default function Lab() {
     set({ ...c!, ...p });
     show(undefined);
     baseline(false);
+    choose("trained/0");
+    load(undefined);
+    color(false);
     select(undefined);
     seek(0);
     play(false);
@@ -103,6 +113,9 @@ export default function Lab() {
       select(x);
       set({ ...registry!.defaults, ...x.config });
       baseline(false);
+      choose("trained/0");
+      load(undefined);
+      color(false);
       show(undefined);
       seek(0);
       play(false);
@@ -138,9 +151,8 @@ export default function Lab() {
   const moves = human?.frames.slice(1).map((f) => Number(f[1])) || [];
   const observed = human?.frames.at(-1) || frame;
   const state = observed?.[0] ?? run?.state;
-  const breakdown = (random ? run?.randomBreakdown : run?.trainedBreakdown)?.[
-    index - 1
-  ];
+  const breakdown = (archive?.components ??
+    (random ? run?.randomBreakdown : run?.trainedBreakdown))?.[index - 1];
   const team = registry.teams.includes(c.env);
   return (
     <main>
@@ -185,7 +197,13 @@ export default function Lab() {
         <div className="panel">
           <h3>
             <Activity />
-            Environment <em>{run?.status || "Ready"}</em>
+            Environment{" "}
+            {run?.visits && ["GridWorld", "FrozenLake-v1"].includes(c.env) && (
+              <button onClick={() => color(!heat)}>
+                {heat ? "Hide visits" : "Visit heatmap"}
+              </button>
+            )}{" "}
+            <em>{run?.status || "Ready"}</em>
             <button
               title="Fullscreen"
               onClick={(e) =>
@@ -200,7 +218,8 @@ export default function Lab() {
               env={c.env}
               layout={c.layout}
               state={state}
-              q={random ? undefined : run?.q}
+              q={random || human ? undefined : run?.q}
+              heat={heat ? run?.visits : undefined}
               edit={
                 !busy &&
                 !human &&
@@ -272,14 +291,50 @@ export default function Lab() {
               >
                 {speed === 240 ? "1×" : speed === 60 ? "4×" : "0.4×"}
               </button>
-              <button
-                onClick={() => {
-                  baseline(!random);
-                  seek(0);
-                }}
-              >
-                {random ? "Random" : "Trained"} ⇄
-              </button>
+              {run?.archive ? (
+                <select
+                  aria-label="Replay episode"
+                  style={{ width: "auto", margin: 0 }}
+                  value={episode}
+                  onChange={async (e) => {
+                    const value = e.target.value;
+                    play(false);
+                    try {
+                      const result = await api(path + "/episodes/" + value);
+                      load(result);
+                      choose(value);
+                      seek(0);
+                      baseline(!value.startsWith("trained/"));
+                    } catch (e) {
+                      error(String(e));
+                    }
+                  }}
+                >
+                  {[
+                    "trained",
+                    "random",
+                    ...(run.stress ? ["stress"] : []),
+                    ...(run.fixed ? ["fixed", "heuristic"] : []),
+                  ].map((policy) => (
+                    <optgroup key={policy} label={policy}>
+                      {Array.from({ length: 10 }, (_, i) => (
+                        <option key={i} value={policy + "/" + i}>
+                          {policy} · {i + 1}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              ) : (
+                <button
+                  onClick={() => {
+                    baseline(!random);
+                    seek(0);
+                  }}
+                >
+                  {random ? "Random" : "Trained"} ⇄
+                </button>
+              )}
             </footer>
           ) : (
             <footer>
@@ -299,6 +354,14 @@ export default function Lab() {
             Episodes: run?.returns?.length ?? 0,
             Seconds: run?.seconds?.toFixed(2),
             Updates: run?.updates,
+            ...(frames && !human
+              ? {
+                  "Replay return": frames
+                    .slice(0, index + 1)
+                    .reduce((sum, f) => sum + f[2], 0)
+                    .toFixed(2),
+                }
+              : {}),
             Observation: JSON.stringify(state),
             Action: JSON.stringify(observed ? observed[1] : run?.action),
             Reward: (observed?.[2] ?? run?.reward)?.toFixed(3),

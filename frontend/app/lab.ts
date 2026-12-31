@@ -4,6 +4,7 @@ export type Config = {
   algo: string;
   layout: string;
   lr: number;
+  tensorboard: boolean;
   steps: number;
   seed: number;
   width: number;
@@ -41,6 +42,7 @@ export type Run = {
   action?: State;
   reward?: number;
   q?: number[][];
+  archive?: boolean;
   trained?: number[];
   random?: number[];
   trainedReplay?: Frame[];
