@@ -124,7 +124,14 @@ def history():
 
 
 def usage():
-    return sum(f.stat().st_size for f in root.glob("*/*") if f.is_file() and f.exists())
+    total = 0
+    for base, _, files in os.walk(root):
+        for file in files:
+            try:
+                total += (Path(base) / file).stat().st_size
+            except FileNotFoundError:
+                pass
+    return total
 
 
 def storage_limit():

@@ -50,3 +50,13 @@ def test_revaluation(tmp_path, monkeypatch):
         assert result["step"] == 0 and len(result["trained"]) == 3
         assert result["sha256"] == api.get(path).json()["sha256"]
         assert api.post(path + "/evaluate", json={"env": "Taxi-v4"}).status_code == 422
+
+
+def test_storage_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "root", tmp_path)
+    monkeypatch.setenv("RX_STORAGE_MB", "1")
+    with TestClient(main.app) as api:
+        nested = tmp_path / "trial" / "events"
+        nested.mkdir(parents=True)
+        (nested / "history").write_bytes(bytes(1024 * 1024))
+        assert api.post("/api/runs", json={}).status_code == 507
