@@ -1,4 +1,7 @@
-from .world import Config, TAB
+from .world import Config
+from .tracking import tensorboard
+from importlib.metadata import version
+import hashlib
 from .train import train
 from .evaluate import evaluate
 import json, time
@@ -53,10 +56,20 @@ def work(folder):
             last = time.monotonic()
 
     try:
+        data["versions"] = {
+            k: version(k)
+            for k in ("gymnasium", "stable-baselines3", "numpy", "torch", "pettingzoo")
+        }
         status("starting")
         data.update(train(c, folder, tick) or {})
         status("evaluating")
         data.update(evaluate(c, folder, check))
+        data["archive"] = True
+        artifact = next(folder.glob("model.*"))
+        with artifact.open("rb") as stream:
+            data["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+        if c.tensorboard:
+            tensorboard(folder, data)
         status("complete")
     except InterruptedError:
         status("cancelled")

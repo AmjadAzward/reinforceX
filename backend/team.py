@@ -189,6 +189,9 @@ def run(c, path, tick=None, check=lambda: None):
         pairs = []
         for i in range(10):
             _, scores, trace = episode(c.seed + 100000 + i, 0, label == "random")
+            from .tracking import episode as save_trace
+
+            save_trace(path, label, i, trace, [])
             pairs.append(scores)
             if not i:
                 result[label + "Replay"] = trace

@@ -51,6 +51,7 @@ class Config(BaseModel):
     collision: float = Field(0, ge=-100, le=100)
     clip: float = Field(0, ge=0, le=1000)
     scale: float = Field(1, ge=0.01, le=100)
+    tensorboard: bool = False
     noise: float = Field(0, ge=0, le=1)
     demo: list[int] = Field(default_factory=list, max_length=900)
     parent: str | None = Field(

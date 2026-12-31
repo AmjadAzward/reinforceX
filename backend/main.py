@@ -334,3 +334,19 @@ def system():
         limitMB=int(os.getenv("RX_RAM_MB", "2048")),
         diskMB=round(shutil.disk_usage(root).free / 1024**2),
     )
+
+
+@app.get("/api/runs/{uid}/episodes/{policy}/{index}")
+def replay(uid: UUID, policy: str, index: int):
+    import gzip
+
+    if (
+        policy not in ("trained", "random", "fixed", "heuristic", "stress")
+        or not 0 <= index < 10
+    ):
+        raise HTTPException(404, "Invalid episode")
+    p = root / str(uid) / f"{policy}-{index}.json.gz"
+    if not p.is_file() or report(uid)["status"] != "complete":
+        raise HTTPException(404, "Episode unavailable")
+    with gzip.open(p, "rt") as stream:
+        return json.load(stream)

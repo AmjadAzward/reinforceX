@@ -7,6 +7,8 @@ def evaluate(c, path, check=lambda: None):
 
     if c.env in TEAM:
         return run(c, path, check=check)
+    from .tracking import episode
+
     result = {}
     if c.algo in TABLE:
         q = np.load(path / "model.npy")
@@ -77,6 +79,7 @@ def evaluate(c, path, check=lambda: None):
                 )
                 if end or limit:
                     break
+            episode(path, label, i, frames, breakdown)
             if i == 0:
                 result[label + "Replay"] = frames
                 result[label + "Breakdown"] = breakdown
