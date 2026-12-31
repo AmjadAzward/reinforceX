@@ -1,4 +1,5 @@
 "use client";
+import { browserMode } from "../lab";
 import { Bandits } from "./Bandits";
 import { useState } from "react";
 import { api } from "../lab";
@@ -106,7 +107,7 @@ export default function Learn() {
       </article>
       <Bandits />
       <aside>
-        <h3>API playground · local reads</h3>
+        <h3>{browserMode ? "Browser data" : "API playground · local reads"}</h3>
         <footer>
           {["worlds", "runs", "system"].map((path) => (
             <button
@@ -117,7 +118,8 @@ export default function Learn() {
                   .catch((e) => show(String(e)))
               }
             >
-              GET /api/{path}
+              {!browserMode && "GET /api/"}
+              {path}
             </button>
           ))}
         </footer>

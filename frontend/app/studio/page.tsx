@@ -1,4 +1,6 @@
 "use client";
+import { browserMode } from "../lab";
+import { Download } from "../Download";
 import { Inspector } from "./Inspector";
 import { useState, useEffect } from "react";
 import { Activity, Play, SlidersHorizontal, Scan, History } from "lucide-react";
@@ -73,9 +75,22 @@ export default function Lab() {
         if (alive) list(x);
       })
       .catch((e) => error(String(e)));
-    const stream = busy
-      ? new EventSource("/api/" + path + "/events")
-      : undefined;
+    const timer =
+      busy && browserMode
+        ? setInterval(
+            () =>
+              api(path)
+                .then((x) => {
+                  if (alive) select(x);
+                })
+                .catch((e) => error(String(e))),
+            100,
+          )
+        : undefined;
+    const stream =
+      busy && !browserMode
+        ? new EventSource("/api/" + path + "/events")
+        : undefined;
     if (stream) {
       stream.onmessage = (e) => {
         if (alive) select(JSON.parse(e.data));
@@ -89,6 +104,7 @@ export default function Lab() {
     }
     return () => {
       alive = false;
+      clearInterval(timer);
       stream?.close();
     };
   }, [busy, path]);
@@ -284,7 +300,7 @@ export default function Lab() {
                 {human ? (
                   <>
                     {["↑", "→", "↓", "←", "Wait"]
-                      .slice(0, c.env === "GridWorld" ? 4 : 5)
+                      .slice(0, registry.games.includes(c.env) ? 5 : 4)
                       .map((x, i) => (
                         <button
                           key={i}
@@ -496,21 +512,30 @@ export default function Lab() {
           )}
           {run?.trained && (
             <footer>
-              <a href={"/api/" + path + "/model"}>↓ Model</a>
-              <a download="report.json" href={"/api/" + path}>
-                ↓ JSON
-              </a>
-              {["pdf", "html", "md", "csv", "training"].map((f) => (
-                <a
-                  key={f}
-                  download={
-                    f === "training" ? "episodes.csv" : "evaluation." + f
-                  }
-                  href={"/api/" + path + "/export/" + f}
-                >
-                  ↓ {f.toUpperCase()}
-                </a>
-              ))}
+              {browserMode ? (
+                <>
+                  <Download path={path} model />
+                  <Download path={path} />
+                </>
+              ) : (
+                <>
+                  <a href={"/api/" + path + "/model"}>↓ Model</a>
+                  <a download="report.json" href={"/api/" + path}>
+                    ↓ JSON
+                  </a>
+                  {["pdf", "html", "md", "csv", "training"].map((f) => (
+                    <a
+                      key={f}
+                      download={
+                        f === "training" ? "episodes.csv" : "evaluation." + f
+                      }
+                      href={"/api/" + path + "/export/" + f}
+                    >
+                      ↓ {f.toUpperCase()}
+                    </a>
+                  ))}
+                </>
+              )}
               {run.sha256 && (
                 <button
                   onClick={() => {

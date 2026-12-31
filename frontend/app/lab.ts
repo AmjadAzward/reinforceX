@@ -111,7 +111,14 @@ export const rate = (a: string) =>
   tab.includes(a) || a.endsWith(" Q") ? 0.2 : 0.0003;
 export const mean = (x?: number[]) =>
   x?.length ? (x.reduce((a, b) => a + b, 0) / x.length).toFixed(2) : "—";
+export const browserMode = process.env.NEXT_PUBLIC_RX_BROWSER === "1";
 export async function api(path: string, data?: unknown, method = "POST") {
+  if (browserMode)
+    return (await import("./browser/client")).browserApi(
+      path,
+      data,
+      method,
+    ) as Promise<any>;
   const r = await fetch(
     "/api/" + path,
     data

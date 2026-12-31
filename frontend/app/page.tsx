@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Scene } from "./Scene";
-import { api, Registry, Run, mean } from "./lab";
+import { browserMode, api, Registry, Run, mean } from "./lab";
 export default function Home() {
   const [registry, set] = useState<Registry>(),
     [run, show] = useState<Run>(),
@@ -79,7 +79,11 @@ export default function Home() {
                     .catch((e) => fail(String(e)))
                 }
               >
-                {active ? "Training…" : "Train 5,000 steps on the server"}
+                {active
+                  ? "Training…"
+                  : browserMode
+                    ? "Train 5,000 steps in browser"
+                    : "Train 5,000 steps on the server"}
               </button>
             )}
           </footer>
@@ -104,8 +108,14 @@ export default function Home() {
           ))}
       </div>
       <footer>
-        MIT · Gymnasium · PettingZoo · PyTorch · Stable-Baselines3{" "}
-        <a href="https://github.com/AmjadAzward/reinforceX">GitHub</a>
+        {browserMode ? (
+          "ReinforceX · Browser edition · MIT"
+        ) : (
+          <>
+            MIT · Gymnasium · PettingZoo · PyTorch · Stable-Baselines3{" "}
+            <a href="https://github.com/AmjadAzward/reinforceX">GitHub</a>
+          </>
+        )}
       </footer>
     </main>
   );

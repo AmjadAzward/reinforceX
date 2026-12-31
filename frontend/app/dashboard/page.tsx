@@ -1,4 +1,6 @@
 "use client";
+import { browserMode } from "../lab";
+import { Download } from "../Download";
 import { useEffect, useState } from "react";
 import { Run, api, mean } from "../lab";
 import {
@@ -305,9 +307,12 @@ export default function Dashboard() {
                       {!active && (
                         <button onClick={() => edit(r)}>Details</button>
                       )}{" "}
-                      {r.trained && (
-                        <a href={"/api/" + path + "/model"}>Model ↓ </a>
-                      )}
+                      {r.trained &&
+                        (browserMode ? (
+                          <Download path={path} model />
+                        ) : (
+                          <a href={"/api/" + path + "/model"}>Model ↓ </a>
+                        ))}
                       {active ? (
                         <button
                           onClick={() =>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, Config, Registry, rate, maze, tab } from "./lab";
+import { browserMode, api, Config, Registry, rate, maze, tab } from "./lab";
 type Props = {
   c: Config;
   registry: Registry;
@@ -377,14 +377,16 @@ export function Setup({ c, registry: r, change }: Props) {
       )}
       {(grid || game || res || r.simulations.includes(c.env)) &&
         number("horizon")}
-      <label>
-        TensorBoard
-        <input
-          type="checkbox"
-          checked={c.tensorboard}
-          onChange={(e) => change({ tensorboard: e.target.checked })}
-        />
-      </label>
+      {!browserMode && (
+        <label>
+          TensorBoard
+          <input
+            type="checkbox"
+            checked={c.tensorboard}
+            onChange={(e) => change({ tensorboard: e.target.checked })}
+          />
+        </label>
+      )}
       {!team && number("noise", "Stress probability")}
       {clone && (
         <small>
