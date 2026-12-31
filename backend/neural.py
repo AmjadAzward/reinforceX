@@ -44,6 +44,7 @@ def neural(c, path, tick):
     target.load_state_dict(net.state_dict())
     opt = torch.optim.Adam(net.parameters(), lr=c.lr)
     s, _ = env.reset(seed=c.seed)
+    records = deque(maxlen=128)
     replay = deque(maxlen=c.buffer)
     policy = c.algo == "REINFORCE"
     trajectory = []
@@ -75,6 +76,17 @@ def neural(c, path, tick):
                 loss = -(dist.log_prob(torch.tensor(actions)) * factors).sum()
                 trajectory.clear()
         else:
+            records.append(
+                [
+                    (i - 1) % c.buffer,
+                    np.asarray(s).tolist(),
+                    int(a),
+                    float(r),
+                    np.asarray(n).tolist(),
+                    bool(end),
+                    bool(limit),
+                ]
+            )
             replay.append((x, a, float(r), net.features(n), float(end)))
             if len(replay) >= c.batch and i % 4 == 0:
                 batch = [
@@ -105,4 +117,13 @@ def neural(c, path, tick):
         s = env.reset()[0] if end or limit else n
     torch.save(net.state_dict(), path / "model.pt")
     env.close()
-    return dict(loss=losses[-1000:], updates=len(losses))
+    summary = (
+        {}
+        if policy
+        else dict(
+            bufferStats=dict(
+                size=len(replay), capacity=c.buffer, records=list(records)[-c.buffer :]
+            )
+        )
+    )
+    return dict(**summary, loss=losses[-1000:], updates=len(losses))

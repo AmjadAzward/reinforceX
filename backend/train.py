@@ -157,8 +157,12 @@ def deep(c, path, tick):
     )
     agent.learn(c.steps, callback=Observe())
     agent.save(path / "model.zip")
+    from .inspect_policy import replay
+
+    summary = replay(getattr(agent, "replay_buffer", None), c.seed)
     agent.get_env().close()
     return dict(
+        **summary,
         updates=agent._n_updates,
         metrics={
             k: float(v)

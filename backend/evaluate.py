@@ -55,6 +55,26 @@ def evaluate(c, path, check=lambda: None):
             seed = c.seed + 100000 + i
             env.action_space.seed(seed)
             s, _ = env.reset(seed=seed)
+            if label == "trained" and i == 0 and c.algo not in TABLE:
+                if c.algo in NEURAL:
+                    with torch.no_grad():
+                        vector = net.features(s)
+                        hidden = net.encoder(vector)
+                        output = net(vector)
+                        result["inspection"] = {
+                            "lastHiddenMean": hidden.mean().item(),
+                            "lastHiddenSD": hidden.std().item(),
+                        }
+                        if c.algo == "REINFORCE":
+                            result["inspection"]["probabilities"] = output.softmax(
+                                0
+                            ).tolist()
+                        else:
+                            result["inspection"]["Q"] = output.tolist()
+                else:
+                    from .inspect_policy import inspect
+
+                    result["inspection"] = inspect(c, model, s)
             frames = [[np.asarray(s).tolist(), None, 0]]
             total = 0.0
             breakdown = []
