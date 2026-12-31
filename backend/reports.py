@@ -1,6 +1,11 @@
+import csv
+import html
+import json
+import statistics
+import textwrap
 from io import BytesIO, StringIO
-import csv, statistics, html, json, textwrap
-from fastapi import Response, HTTPException
+
+from fastapi import HTTPException, Response
 
 
 def export(d, fmt):

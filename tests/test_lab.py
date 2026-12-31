@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
-from backend.world import TEAM, Config, WORLDS, TAB, make
+
 from backend.evaluate import evaluate
-from backend.train import tabular, deep
+from backend.train import deep, tabular
+from backend.world import TAB, TEAM, WORLDS, Config, make
 
 
 @pytest.mark.parametrize("name", sorted(set(WORLDS) - set(TEAM)))

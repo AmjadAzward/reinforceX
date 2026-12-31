@@ -1,6 +1,8 @@
 """Keep bulky episode data out of live progress updates."""
 
-import gzip, json, time
+import gzip
+import json
+import time
 from pathlib import Path
 
 
@@ -10,9 +12,9 @@ def episode(path: Path, label: str, index: int, frames, components):
 
 
 def tensorboard(folder, data):
-    from tensorboard.summary.writer.event_file_writer import EventFileWriter
     from tensorboard.compat.proto.event_pb2 import Event
     from tensorboard.compat.proto.summary_pb2 import Summary
+    from tensorboard.summary.writer.event_file_writer import EventFileWriter
 
     writer = EventFileWriter(str(folder / "events"))
 

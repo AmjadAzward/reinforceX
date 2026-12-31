@@ -5,7 +5,7 @@ import json
 import os
 import time
 from pathlib import Path
-from urllib.request import urlopen, Request
+from urllib.request import Request, urlopen
 from uuid import UUID
 
 

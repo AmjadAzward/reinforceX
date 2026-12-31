@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
-from backend.world import Config
+
 from backend.planning import PLANNERS, solve
+from backend.world import Config
 
 
 @pytest.mark.parametrize("method", PLANNERS)

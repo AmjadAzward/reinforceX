@@ -1,10 +1,15 @@
 """Run a matched budget sweep with python -m backend.benchmark."""
 
-import argparse, itertools, json, tempfile, statistics
+import argparse
+import itertools
+import json
+import statistics
+import tempfile
 from pathlib import Path
-from .world import Config, TAB
-from .train import train
+
 from .evaluate import evaluate
+from .train import train
+from .world import TAB, Config
 
 
 def benchmark(config):

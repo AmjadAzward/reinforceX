@@ -1,6 +1,7 @@
-from backend.world import make, Config
-from backend.puzzles import PUZZLES
 import pytest
+
+from backend.puzzles import PUZZLES
+from backend.world import Config, make
 
 
 @pytest.mark.parametrize(

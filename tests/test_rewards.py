@@ -1,6 +1,6 @@
-from backend.world import make, Config
-from backend.train import train
 from backend.evaluate import evaluate
+from backend.train import train
+from backend.world import Config, make
 
 
 def test_reward(tmp_path):

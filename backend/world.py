@@ -1,10 +1,12 @@
-from .puzzles import PUZZLES, Puzzle
-from .sim import CONTINUOUS, GAMES, RESOURCES, simulation
-from .team import TEAM, METHODS
+from typing import Literal
+
 import gymnasium as gym
 from gymnasium import spaces
-from pydantic import BaseModel, Field, model_validator, ConfigDict
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .puzzles import PUZZLES, Puzzle
+from .sim import CONTINUOUS, GAMES, RESOURCES, simulation
+from .team import METHODS, TEAM
 
 TAB = ("Q-Learning", "SARSA", "Expected SARSA", "Monte Carlo")
 PLAN = ("Value iteration", "Policy iteration")
@@ -129,7 +131,7 @@ class Config(BaseModel):
             if self.env != "GridWorld" or self.algo not in TAB:
                 raise ValueError("Curricula require tabular GridWorld")
             for stage in self.curriculum:
-                other = Config(layout=stage)
+                Config(layout=stage)
                 if len(stage.splitlines()) != len(self.layout.splitlines()) or len(
                     stage.splitlines()[0]
                 ) != len(self.layout.splitlines()[0]):

@@ -1,4 +1,5 @@
 import pytest
+
 from backend.search import Search, candidates
 from backend.world import Config
 

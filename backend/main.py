@@ -1,3 +1,4 @@
+import asyncio
 import json
 import multiprocessing
 import os
@@ -9,15 +10,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
 from .access import Access
+from .bandits import Bandit, compare
 from .catalog import Catalog
 from .jobs import save, work
-from .puzzles import PUZZLES
 from .play import Play, play
+from .puzzles import PUZZLES
+from .reports import export
 from .sim import CONTINUOUS, GAMES, RESOURCES
 from .team import METHODS, TEAM
 from .world import NEURAL, PLAN, TAB, TABLE, WORLDS, Config
@@ -324,14 +328,6 @@ def remove(uid: UUID):
         return {"deleted": str(uid)}
 
 
-import asyncio
-
-from fastapi import WebSocket, WebSocketDisconnect
-from fastapi.responses import StreamingResponse
-
-from .reports import export
-
-
 @app.get("/api/runs/{uid}/export/{fmt}")
 def reports(uid: UUID, fmt: str):
     d = report(uid)
@@ -420,15 +416,9 @@ def replay(uid: UUID, policy: str, index: int):
         return json.load(stream)
 
 
-from .bandits import Bandit, compare
-
-
 @app.post("/api/bandits")
 def bandits(config: Bandit):
     return compare(config)
-
-
-from pydantic import BaseModel, Field
 
 
 class Metadata(BaseModel):

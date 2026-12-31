@@ -1,12 +1,20 @@
 """Bounded grid and random selection using the isolated API worker."""
 
-import argparse, itertools, math, random, statistics, json, os
+import argparse
+import itertools
+import json
+import math
+import os
+import random
+import statistics
+import time
 from pathlib import Path
 from typing import Literal
+from urllib.request import Request, urlopen
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from .world import Config
-from urllib.request import urlopen, Request
-import time
 
 
 class Search(BaseModel):

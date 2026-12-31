@@ -1,5 +1,6 @@
-from .world import TABLE, NEURAL, make
 import numpy as np
+
+from .world import NEURAL, TABLE, make
 
 
 def evaluate(c, path, check=lambda: None):

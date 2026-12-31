@@ -1,8 +1,9 @@
+import pytest
+
+from backend.evaluate import evaluate
 from backend.play import Play, play
 from backend.train import train
-from backend.evaluate import evaluate
 from backend.world import Config
-import pytest
 
 
 def test_demo(tmp_path):

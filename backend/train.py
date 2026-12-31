@@ -1,5 +1,6 @@
 import numpy as np
-from .world import make, TAB, PLAN, NEURAL
+
+from .world import NEURAL, PLAN, TAB, make
 
 
 def train(c, path, tick):
@@ -116,8 +117,8 @@ def tabular(c, path, tick):
 
 
 def deep(c, path, tick):
-    import torch
     import stable_baselines3 as sb
+    import torch
     from stable_baselines3.common.callbacks import BaseCallback
 
     torch.set_num_threads(1)
@@ -183,8 +184,8 @@ def deep(c, path, tick):
         **opts,
     )
     if c.parent:
-        from zipfile import ZipFile
         from io import BytesIO
+        from zipfile import ZipFile
 
         with ZipFile(path / "parent.zip") as archive:
             weights = torch.load(

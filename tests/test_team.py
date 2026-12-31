@@ -1,6 +1,7 @@
 import pytest
-from pettingzoo.test import parallel_api_test, api_test
-from backend.team import Arena, aec, run, METHODS, TEAM
+from pettingzoo.test import api_test, parallel_api_test
+
+from backend.team import METHODS, TEAM, Arena, aec, run
 from backend.world import Config
 
 

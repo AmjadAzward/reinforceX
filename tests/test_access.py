@@ -1,7 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
+
 from backend import main
 from backend.access import Access
-import pytest
 
 
 def test_hosted(monkeypatch, tmp_path):

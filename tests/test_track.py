@@ -1,5 +1,6 @@
-from backend.world import Config, make
 import pytest
+
+from backend.world import Config, make
 
 
 def test_custom_road():

@@ -1,10 +1,12 @@
 """Small SQL index for experiment metadata. Traces and weights stay on disk."""
 
-import os, json
+import json
+import os
+from pathlib import Path
+
 from alembic import command
 from alembic.config import Config
-from pathlib import Path
-from sqlalchemy import create_engine, Column, String, Table, MetaData, select, delete
+from sqlalchemy import Column, MetaData, String, Table, create_engine, delete, select
 from sqlalchemy.pool import NullPool
 
 metadata = MetaData()

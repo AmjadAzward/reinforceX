@@ -1,9 +1,10 @@
 """Synthetic teaching tasks. Units are arbitrary."""
 
+from math import cos, hypot, pi, sin
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
-from math import sin, cos, pi, hypot
 
 CONTINUOUS = ("DriveLab", "Reach arm", "Push arm")
 RESOURCES = ("Inventory", "Queue", "Battery", "Traffic")

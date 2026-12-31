@@ -1,11 +1,12 @@
 """Deterministic human trajectories. The server reconstructs every transition."""
 
 import numpy as np
-from pydantic import BaseModel, Field
 from fastapi import HTTPException
-from .world import Config, make
-from .sim import GAMES
+from pydantic import BaseModel, Field
+
 from .puzzles import PUZZLES
+from .sim import GAMES
+from .world import Config, make
 
 
 class Play(BaseModel):

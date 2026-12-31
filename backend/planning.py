@@ -1,6 +1,7 @@
 """Exact Bellman backups for known finite transition models."""
 
 import numpy as np
+
 from .world import make
 
 PLANNERS = ("Value iteration", "Policy iteration")

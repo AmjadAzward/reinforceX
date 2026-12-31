@@ -1,8 +1,11 @@
 """Execute the CPU examples without launching the web service."""
 
-import json, tempfile, statistics
+import json
+import statistics
+import tempfile
 from pathlib import Path
-from backend.jobs import work, save
+
+from backend.jobs import save, work
 from backend.world import Config
 
 

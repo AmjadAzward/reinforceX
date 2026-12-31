@@ -1,4 +1,5 @@
 from alembic import context
+
 from backend.catalog import metadata
 
 context.configure(

@@ -1,7 +1,8 @@
 import pytest
+
+from backend.evaluate import evaluate
 from backend.train import train
 from backend.world import Config
-from backend.evaluate import evaluate
 
 
 @pytest.mark.parametrize(

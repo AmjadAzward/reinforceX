@@ -1,10 +1,12 @@
 """Small CPU teaching implementations for finite action spaces."""
 
 from collections import deque
+
 import gymnasium as gym
 import numpy as np
 import torch
 from torch import nn
+
 from .world import make
 
 CUSTOM = ("REINFORCE", "Double DQN", "Dueling DQN")

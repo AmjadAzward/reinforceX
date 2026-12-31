@@ -1,7 +1,10 @@
+import gzip
+import json
+
 import pytest
-from backend.jobs import save, work
-import json, gzip
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+
+from backend.jobs import save, work
 
 
 def test_tracking(tmp_path):

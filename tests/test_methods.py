@@ -1,7 +1,8 @@
 import pytest
-from backend.world import Config, NEURAL, PLAN
-from backend.train import train
+
 from backend.evaluate import evaluate
+from backend.train import train
+from backend.world import NEURAL, PLAN, Config
 
 
 @pytest.mark.parametrize("a", NEURAL + PLAN + ("DDPG",))
@@ -22,8 +23,9 @@ def test_method(tmp_path, a):
 
 @pytest.mark.parametrize("algo", ["PPO", "Double DQN", "Independent PPO", "Shared Q"])
 def test_fine_tune(tmp_path, algo):
-    from backend.jobs import work, save
     import json
+
+    from backend.jobs import save, work
 
     parent = "11111111-1111-1111-1111-111111111111"
     env = "Beacon race" if algo in ["Independent PPO", "Shared Q"] else "CartPole-v1"

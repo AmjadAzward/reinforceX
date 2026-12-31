@@ -1,11 +1,14 @@
-from .world import Config
-from .tracking import tensorboard
-from importlib.metadata import version
 import hashlib
-from .train import train
-from .evaluate import evaluate
-import json, time
+import json
+import time
+from importlib.metadata import version
+
 import numpy as np
+
+from .evaluate import evaluate
+from .tracking import tensorboard
+from .train import train
+from .world import Config
 
 
 def save(p, data):
@@ -65,7 +68,8 @@ def work(folder):
             k: version(k)
             for k in ("gymnasium", "stable-baselines3", "numpy", "torch", "pettingzoo")
         }
-        import os, shutil
+        import os
+        import shutil
 
         data.update(started=time.time(), worker=os.getpid(), device="cpu")
         status("starting")
