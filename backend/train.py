@@ -41,3 +41,43 @@ def tabular(c, path, tick):
             s, a = n, b
     np.save(path / "model.npy", q)
     env.close()
+
+
+def deep(c, path, tick):
+    import torch
+    import stable_baselines3 as sb
+    from stable_baselines3.common.callbacks import BaseCallback
+
+    torch.set_num_threads(1)
+
+    class Observe(BaseCallback):
+        def _on_step(self):
+            x = self.locals
+            tick(
+                self.num_timesteps,
+                x["infos"][0].get("terminal_observation", x["new_obs"][0]),
+                x.get("clipped_actions", x["actions"])[0],
+                x["rewards"][0],
+                x["dones"][0],
+            )
+            return True
+
+    opts = {
+        "PPO": dict(n_steps=32, batch_size=32, n_epochs=4),
+        "A2C": dict(n_steps=5),
+    }.get(c.algo, dict(buffer_size=10000, batch_size=32, learning_starts=32))
+    if c.algo == "DQN":
+        opts.update(exploration_initial_eps=c.epsilon)
+    agent = getattr(sb, c.algo)(
+        "MlpPolicy",
+        make(c),
+        device="cpu",
+        seed=c.seed,
+        learning_rate=c.lr,
+        gamma=c.gamma,
+        policy_kwargs=dict(net_arch=[c.width, c.width]),
+        **opts,
+    )
+    agent.learn(c.steps, callback=Observe())
+    agent.save(path / "model.zip")
+    agent.get_env().close()
