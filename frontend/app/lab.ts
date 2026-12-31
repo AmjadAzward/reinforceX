@@ -100,6 +100,7 @@ export type Registry = {
   options: Record<string, string[]>;
   sources: Record<string, string>;
   games: string[];
+  puzzles: string[];
   teams: string[];
   resources: string[];
   simulations: string[];

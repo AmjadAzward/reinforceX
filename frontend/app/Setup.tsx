@@ -10,7 +10,7 @@ export function Setup({ c, registry: r, change }: Props) {
     [message, notify] = useState("");
   const grid = c.env === "GridWorld",
     team = r.teams.includes(c.env),
-    game = r.games.includes(c.env),
+    game = r.games.includes(c.env) || r.puzzles.includes(c.env),
     res = r.resources.includes(c.env),
     plan = r.planners.includes(c.algo),
     table = tab.includes(c.algo),
@@ -238,6 +238,12 @@ export function Setup({ c, registry: r, change }: Props) {
             </>
           )}
         </details>
+      )}
+      {r.puzzles.includes(c.env) && (
+        <>
+          {number("slip", "Random move chance")}
+          {number("collision")}
+        </>
       )}
       {grid && (
         <details>

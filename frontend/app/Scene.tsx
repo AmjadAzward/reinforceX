@@ -1,5 +1,11 @@
 import { Simulation } from "./Simulation";
-import { Flag, TriangleAlert } from "lucide-react";
+import {
+  Diamond,
+  KeyRound,
+  LockKeyhole,
+  Flag,
+  TriangleAlert,
+} from "lucide-react";
 export type State = number | number[];
 export function Scene({
   env,
@@ -24,7 +30,28 @@ export function Scene({
   q?: number[][];
   edit?: (s: string) => void;
 }) {
-  if (env === "FrozenLake-v1") layout = "S...\n.X.X\n...X\nX..G";
+  const puzzle = ["Key and door", "Collect gems", "Moving barrier"].includes(
+    env,
+  );
+  if (puzzle) {
+    const phase = Math.floor(Number(state ?? 0) / 25);
+    state = Number(state ?? 0) % 25;
+    q = q?.slice(phase * 25, (phase + 1) * 25);
+    const tiles = Array<string>(25).fill(".");
+    tiles[0] = "S";
+    tiles[24] = "G";
+    if (env === "Moving barrier") tiles[10 + phase] = "X";
+    if (env === "Key and door") {
+      tiles.fill("#", 10, 15);
+      tiles[12] = phase ? "." : "D";
+      if (!phase) tiles[4] = "K";
+    }
+    if (env === "Collect gems") {
+      if (!(phase & 1)) tiles[4] = "*";
+      if (!(phase & 2)) tiles[20] = "*";
+    }
+    layout = tiles.join("").match(/.{5}/g)!.join("\n");
+  } else if (env === "FrozenLake-v1") layout = "S...\n.X.X\n...X\nX..G";
   else if (env === "CliffWalking-v1")
     layout = "............\n............\n............\nSXXXXXXXXXXG";
   else if (env !== "GridWorld") {
@@ -202,6 +229,12 @@ export function Scene({
               <Flag />
             ) : t === "X" ? (
               <TriangleAlert />
+            ) : t === "D" ? (
+              <LockKeyhole />
+            ) : t === "K" ? (
+              <KeyRound />
+            ) : t === "*" ? (
+              <Diamond />
             ) : t === "#" ? null : row && row.some(Boolean) ? (
               (env !== "FrozenLake-v1" ? "↑→↓←" : "←↓→↑")[
                 row.indexOf(Math.max(...row))

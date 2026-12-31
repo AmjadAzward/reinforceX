@@ -277,7 +277,9 @@ export default function Lab() {
             />
           </div>
           {!busy &&
-            (c.env === "GridWorld" || registry.games.includes(c.env)) && (
+            (c.env === "GridWorld" ||
+              registry.games.includes(c.env) ||
+              registry.puzzles.includes(c.env)) && (
               <footer>
                 {human ? (
                   <>
