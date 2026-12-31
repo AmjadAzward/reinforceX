@@ -51,7 +51,7 @@ def evaluate(c, path, check=lambda: None):
         lengths = []
         successes = []
         noise = np.random.default_rng(c.seed + 200000)
-        for i in range(10):
+        for i in range(c.episodes):
             seed = c.seed + 100000 + i
             env.action_space.seed(seed)
             s, _ = env.reset(seed=seed)

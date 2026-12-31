@@ -187,7 +187,7 @@ def run(c, path, tick=None, check=lambda: None):
     result = {}
     for label in ["trained", "random"]:
         pairs = []
-        for i in range(10):
+        for i in range(c.episodes):
             _, scores, trace = episode(c.seed + 100000 + i, 0, label == "random")
             from .tracking import episode as save_trace
 

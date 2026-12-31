@@ -23,3 +23,30 @@ def test_queue(tmp_path, monkeypatch):
         assert len(api.get("/api/runs").json()) == 2
         assert api.delete(f"/api/runs/{second}").is_success
         assert api.get(f"/api/runs/{second}").status_code == 404
+
+
+def test_revaluation(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "root", tmp_path)
+
+    def wait():
+        for _ in range(200):
+            if main.worker is None:
+                return
+            time.sleep(0.05)
+        raise TimeoutError
+
+    with TestClient(main.app) as api:
+        config = dict(steps=500, episodes=3)
+        uid = api.post("/api/runs", json=config).json()["id"]
+        wait()
+        path = "/api/runs/" + uid
+        assert (
+            api.patch(path, json={"name": "source"}).json()["metadata"]["name"]
+            == "source"
+        )
+        child = api.post(path + "/evaluate", json=dict(config, seed=1234)).json()["id"]
+        wait()
+        result = api.get("/api/runs/" + child).json()
+        assert result["step"] == 0 and len(result["trained"]) == 3
+        assert result["sha256"] == api.get(path).json()["sha256"]
+        assert api.post(path + "/evaluate", json={"env": "Taxi-v4"}).status_code == 422

@@ -35,7 +35,7 @@ def export(d, fmt):
             f"{c['env']}   /   {c['algo']}   /   Seed {c['seed']}",
             f"{d['step']} iterations    {len(d['returns'])} complete training episodes    {d.get('seconds', 0):.2f} seconds",
             f"Learning rate {c['lr']}     Discount {c['gamma']}     Initial epsilon {c['epsilon']}",
-            "Evaluation uses ten separate episodes. Team scores refer to player 0.",
+            "Evaluation uses separate episodes. Team scores refer to player 0.",
         ]
     ):
         page.drawString(45, 745 - i * 20, line)

@@ -23,6 +23,10 @@ keys = (
     "random",
     "seconds",
     "created",
+    "evaluationOf",
+    "metadata",
+    "sha256",
+    "modelBytes",
     "error",
 )
 

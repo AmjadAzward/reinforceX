@@ -167,10 +167,36 @@ def monitor(proc, folder):
 
 @app.post("/api/runs")
 def start(config: Config):
+    return enqueue(config)
+
+
+@app.post("/api/runs/{uid}/evaluate")
+def reevaluate(uid: UUID, config: Config):
+    return enqueue(config, str(uid))
+
+
+def enqueue(config, source=None):
     with lock:
         if len(queue) >= 8 or len(catalog.history()) >= 500:
             raise HTTPException(429, "Queue or local history limit reached")
-        if config.parent:
+        if source:
+            d = read(root / source)
+            old = Config(**d["config"])
+            if (
+                not d.get("sha256")
+                or d["status"] != "complete"
+                or any(
+                    getattr(config, key) != getattr(old, key)
+                    for key in ("env", "algo", "width", "layers", "activation")
+                )
+                or (
+                    config.env == "GridWorld"
+                    and [len(row) for row in config.layout.splitlines()]
+                    != [len(row) for row in old.layout.splitlines()]
+                )
+            ):
+                raise HTTPException(422, "Incompatible evaluation model")
+        if config.parent and not source:
             previous = read(root / config.parent)
             old = Config(**previous["config"])
             if (
@@ -195,6 +221,8 @@ def start(config: Config):
             returns=[],
             step=0,
         )
+        if source:
+            data["evaluationOf"] = source
         save(folder / "run.json", data)
         catalog.put(data)
         queue.append(folder)
@@ -253,7 +281,8 @@ def remove(uid: UUID):
         ):
             raise HTTPException(409, "Run is in use")
         if any(
-            r["config"].get("parent") == str(uid) and r["status"] not in finished
+            (r["config"].get("parent") == str(uid) or r.get("evaluationOf") == str(uid))
+            and r["status"] not in finished
             for r in catalog.history()
         ):
             raise HTTPException(409, "Active transfer")
@@ -347,7 +376,7 @@ def replay(uid: UUID, policy: str, index: int):
 
     if (
         policy not in ("trained", "random", "fixed", "heuristic", "stress")
-        or not 0 <= index < 10
+        or not 0 <= index < 50
     ):
         raise HTTPException(404, "Invalid episode")
     p = root / str(uid) / f"{policy}-{index}.json.gz"
@@ -363,3 +392,25 @@ from .bandits import Bandit, compare
 @app.post("/api/bandits")
 def bandits(config: Bandit):
     return compare(config)
+
+
+from pydantic import BaseModel, Field
+
+
+class Metadata(BaseModel):
+    name: str = Field("", max_length=100)
+    notes: str = Field("", max_length=2000)
+    tags: str = Field("", max_length=200)
+    archived: bool = False
+
+
+@app.patch("/api/runs/{uid}")
+def annotate(uid: UUID, body: Metadata):
+    with lock:
+        data = report(uid)
+        if data["status"] not in finished:
+            raise HTTPException(409, "Run is active")
+        data["metadata"] = body.model_dump()
+        save(root / str(uid) / "run.json", data)
+        catalog.put(data)
+        return data

@@ -23,7 +23,9 @@ def work(folder):
     total = 0.0
 
     def status(state):
-        data.update(status=state, seconds=time.monotonic() - start)
+        data.update(
+            heartbeat=time.time(), status=state, seconds=time.monotonic() - start
+        )
         save(p, data)
 
     def check():
@@ -60,8 +62,25 @@ def work(folder):
             k: version(k)
             for k in ("gymnasium", "stable-baselines3", "numpy", "torch", "pettingzoo")
         }
+        import os, shutil
+
+        data.update(started=time.time(), worker=os.getpid(), device="cpu")
         status("starting")
-        data.update(train(c, folder, tick) or {})
+        if "evaluationOf" in data:
+            source = folder.parent / data["evaluationOf"]
+            old = json.loads((source / "run.json").read_text())
+            if old.get("versions") != data["versions"]:
+                raise ValueError("Checkpoint package versions differ")
+            artifact = next(source.glob("model.*"))
+            destination = folder / artifact.name
+            shutil.copyfile(artifact, destination)
+            with destination.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != old.get(
+                    "sha256"
+                ):
+                    raise ValueError("Checkpoint integrity check failed")
+        else:
+            data.update(train(c, folder, tick) or {})
         status("evaluating")
         data.update(evaluate(c, folder, check))
         data["archive"] = True
@@ -70,6 +89,11 @@ def work(folder):
             data["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
         if c.tensorboard:
             tensorboard(folder, data)
+        data.update(
+            ended=time.time(),
+            modelBytes=artifact.stat().st_size,
+            format=artifact.suffix,
+        )
         status("complete")
     except InterruptedError:
         status("cancelled")
