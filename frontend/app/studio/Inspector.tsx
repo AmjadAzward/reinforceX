@@ -13,14 +13,12 @@ import {
 export function Inspector({ run, frames }: { run: Run; frames?: Frame[] }) {
   const [state, choose] = useState(0);
   const q = run.q;
-  const series = frames
-    ?.slice(1)
-    .map(([obs, action, reward], i) => ({
-      step: i + 1,
-      reward,
-      action: Array.isArray(action) ? action[0] : action,
-      observation: Array.isArray(obs) ? obs[0] : obs,
-    }));
+  const series = frames?.slice(1).map(([obs, action, reward], i) => ({
+    step: i + 1,
+    reward,
+    action: Array.isArray(action) ? action[0] : action,
+    observation: Array.isArray(obs) ? obs[0] : obs,
+  }));
   const [metric, select] = useState("reward");
   const buffer = run.bufferStats;
   return (
@@ -117,6 +115,22 @@ export function Inspector({ run, frames }: { run: Run; frames?: Frame[] }) {
           )}
         </aside>
       </article>
+      {run.network && (
+        <aside>
+          <h3>
+            Instantiated policy · {run.parameters?.toLocaleString()} trainable
+            parameters
+          </h3>
+          {run.network.map((layer) => (
+            <label key={layer.name}>
+              {layer.name}
+              <code>
+                {layer.inputs} → {layer.outputs}
+              </code>
+            </label>
+          ))}
+        </aside>
+      )}
       {buffer && (
         <aside>
           <h3>

@@ -68,6 +68,84 @@ export function Setup({ c, registry: r, change }: Props) {
         ))}
       </select>
       <small>{r.sources[c.algo]}</small>
+      {!plan && !clone && (
+        <details>
+          <summary>Training presets</summary>
+          {["Quick", "Balanced", "Research"].map((preset, i) => (
+            <button
+              key={preset}
+              onClick={() =>
+                change({
+                  width: [16, 32, 64][i],
+                  steps: [1024, 5000, 25000][i],
+                  layers: [],
+                  seed: 42,
+                  lr: rate(c.algo),
+                  batch: 32,
+                  rollout: 32,
+                })
+              }
+            >
+              {preset}
+            </button>
+          ))}
+          <button
+            onClick={() =>
+              change({
+                ...r.defaults,
+                env: c.env,
+                algo: c.algo,
+                lr: rate(c.algo),
+              })
+            }
+          >
+            Reset defaults
+          </button>
+        </details>
+      )}
+      {["DQN", "PPO", "SAC", "TD3", "DDPG"].includes(c.algo) && (
+        <details>
+          <summary>Optimization</summary>
+          {c.algo === "PPO" ? (
+            <>
+              {number("rollout")}
+              {number("batch")}
+              {number("epochs")}
+              {number("ppoClip", "Clip range")}
+              {number("gae", "GAE λ")}
+              {number("entropy")}
+              {number("vf", "Value weight")}
+              {number("gradNorm", "Gradient norm")}
+            </>
+          ) : (
+            <>
+              {number("initialSteps", "Learning starts")}
+              {["SAC", "DQN"].includes(c.algo) && (
+                <>
+                  {number("frequency", "Train every")}
+                  {number("gradients", "Gradient steps")}
+                </>
+              )}
+              {c.algo === "DQN" ? (
+                <>
+                  {number("targetInterval", "Target interval")}
+                  {number("epsilonEnd", "Final ε")}
+                  {number("exploreFraction", "Explore fraction")}
+                </>
+              ) : (
+                number("tau")
+              )}
+              {c.algo === "SAC" && (
+                <>
+                  {number("sacEntropy", "Entropy weight")}
+                  {number("targetEntropy", "Target entropy")}
+                  <small>Zero selects automatic entropy settings.</small>
+                </>
+              )}
+            </>
+          )}
+        </details>
+      )}
       <details>
         <summary>Experiment JSON</summary>
         <a
