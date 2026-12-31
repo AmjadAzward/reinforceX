@@ -7,7 +7,7 @@ TAB = ("Q-Learning", "SARSA", "Expected SARSA", "Monte Carlo")
 WORLDS = {
     "GridWorld": list(TAB) + ["DQN", "PPO", "A2C"],
     "FrozenLake-v1": list(TAB) + ["DQN", "PPO", "A2C"],
-    "Taxi-v3": list(TAB) + ["DQN", "PPO", "A2C"],
+    "Taxi-v4": list(TAB) + ["DQN", "PPO", "A2C"],
     "CartPole-v1": ["DQN", "PPO", "A2C"],
     "MountainCar-v0": ["DQN", "PPO", "A2C"],
     "Pendulum-v1": ["SAC", "TD3", "PPO", "A2C"],
