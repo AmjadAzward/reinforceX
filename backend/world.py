@@ -66,6 +66,9 @@ class Config(BaseModel):
     horizon: int = Field(200, ge=10, le=900)
     capacity: int = Field(12, ge=2, le=100)
     demand: float = Field(3, ge=0.1, le=50)
+    sensors: bool = False
+    course: list[float] = Field(default_factory=list, max_length=6)
+    obstacle: int = Field(0, ge=0, le=95)
     bend: float = Field(4, ge=0, le=10)
     layers: list[int] = Field(default_factory=list, max_length=4)
     batch: int = Field(32, ge=2, le=256)
@@ -97,6 +100,10 @@ class Config(BaseModel):
 
     @model_validator(mode="after")
     def validate_world(self):
+        if self.course and (
+            len(self.course) != 6 or any(abs(t) > 10 for t in self.course)
+        ):
+            raise ValueError("Use six control points between -10 and 10")
         if self.algo not in WORLDS.get(self.env, []):
             raise ValueError("Incompatible environment and algorithm")
         if self.batch > self.buffer or any(w < 2 or w > 256 for w in self.layers):

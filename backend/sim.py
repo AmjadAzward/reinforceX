@@ -44,7 +44,49 @@ class Sim(gym.Env):
 
 class Drive(Sim):
     def center(self, y):
+        if self.c.course:
+            pos = min(5, max(0, y / 20))
+            segment = min(4, int(pos))
+            left, right = self.c.course[segment : segment + 2]
+            return left + (pos - segment) * (right - left)
         return self.c.bend * sin(y * 0.12 + self.phase)
+
+    def blocked(self, x, y):
+        return abs(x - self.center(y)) > 3 or bool(
+            self.c.obstacle
+            and hypot(x - self.center(self.c.obstacle), y - self.c.obstacle) <= 1.05
+        )
+
+    def observe(self):
+        if self.c.sensors:
+            x, y, v, h, *_ = self.s
+            self.s = self.s[:8]
+            for angle in (-0.7, 0, 0.7):
+                a = h + angle
+                distance = next(
+                    (
+                        i / 2
+                        for i in range(1, 31)
+                        if self.blocked(x + i * sin(a) / 2, y + i * cos(a) / 2)
+                    ),
+                    15.0,
+                )
+                self.s.append(distance)
+        return super().observe()
+
+    def step(self, a):
+        state, r, done, limit, _ = super().step(a)
+        return (
+            state,
+            r,
+            done,
+            limit,
+            {
+                "components": self.parts,
+                "collision": self.crash,
+                "goal": done and not self.crash,
+            },
+        )
 
     def init(self):
         self.phase = self.np_random.uniform(-pi, pi)
@@ -70,14 +112,16 @@ class Drive(Sim):
         y += progress
         offset = x - self.center(y)
         self.s = [x, y, v, h, phase, bend, offset, self.center(y + 5)]
-        crash = abs(offset) > 3
-        return progress - 0.02 * abs(steering) + self.c.cost + (
-            self.c.hazard
-            if crash
-            else self.c.goal
-            if y >= 100
-            else float(y // 20 > old)
-        ), crash or y >= 100
+        self.crash = self.blocked(x, y)
+        self.parts = {
+            "progress": progress,
+            "steering": -0.02 * abs(steering),
+            "time": self.c.cost,
+            "collision": self.c.hazard if self.crash else 0.0,
+            "finish": self.c.goal if y >= 100 and not self.crash else 0.0,
+            "checkpoint": float(y // 20 > old and y < 100 and not self.crash),
+        }
+        return sum(self.parts.values()), self.crash or y >= 100
 
 
 class Arm(Sim):
