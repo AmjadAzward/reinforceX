@@ -1,6 +1,7 @@
 "use client";
 import { browserMode } from "../lab";
 import { Download } from "../Download";
+import { MoveControls } from "./MoveControls";
 import { Inspector } from "./Inspector";
 import { useState, useEffect } from "react";
 import { Activity, Play, SlidersHorizontal, Scan, History } from "lucide-react";
@@ -295,21 +296,20 @@ export default function Lab() {
           {!busy &&
             (c.env === "GridWorld" ||
               registry.games.includes(c.env) ||
-              registry.puzzles.includes(c.env)) && (
+              registry.puzzles.includes(c.env) ||
+              (browserMode &&
+                ["FrozenLake-v1", "CliffWalking-v1"].includes(c.env))) && (
               <footer>
                 {human ? (
                   <>
-                    {["↑", "→", "↓", "←", "Wait"]
-                      .slice(0, registry.games.includes(c.env) ? 5 : 4)
-                      .map((x, i) => (
-                        <button
-                          key={i}
-                          disabled={sending || human.done}
-                          onClick={() => move([...moves, i])}
-                        >
-                          {x}
-                        </button>
-                      ))}
+                    <MoveControls
+                      env={c.env}
+                      wait={registry.games.includes(c.env)}
+                      moves={moves}
+                      done={human.done}
+                      sending={sending}
+                      move={move}
+                    />
                     <span>Human {human.total.toFixed(2)}</span>
                     {moves.length > 0 && c.env === "GridWorld" && (
                       <button
@@ -325,7 +325,9 @@ export default function Lab() {
                         Use demo
                       </button>
                     )}
-                    <button onClick={() => move(undefined)}>Exit</button>
+                    <button disabled={sending} onClick={() => move(undefined)}>
+                      Exit
+                    </button>
                   </>
                 ) : (
                   <button onClick={() => move([])}>Human play</button>
