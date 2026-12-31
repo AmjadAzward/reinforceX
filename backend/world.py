@@ -1,3 +1,4 @@
+from .puzzles import PUZZLES, Puzzle
 from .sim import CONTINUOUS, GAMES, RESOURCES, simulation
 from .team import TEAM, METHODS
 import gymnasium as gym
@@ -22,6 +23,8 @@ WORLDS = {
 }
 
 
+for task in PUZZLES:
+    WORLDS[task] = list(TAB) + ["DQN", "PPO", "A2C"]
 for task in CONTINUOUS:
     WORLDS[task] = ["PPO", "SAC", "TD3", "A2C"]
 for task in GAMES + RESOURCES:
@@ -235,6 +238,8 @@ def shortest(c):
 
 
 def make(c):
+    if c.env in PUZZLES:
+        return gym.wrappers.TimeLimit(Puzzle(c), c.horizon)
     if c.env == "CliffWalking-v1":
         return gym.make(c.env, max_episode_steps=c.horizon)
     if c.env in CONTINUOUS + GAMES + RESOURCES:

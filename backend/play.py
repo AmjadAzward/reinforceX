@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from fastapi import HTTPException
 from .world import Config, make
 from .sim import GAMES
+from .puzzles import PUZZLES
 
 
 class Play(BaseModel):
@@ -14,7 +15,7 @@ class Play(BaseModel):
 
 def play(payload):
     c = payload.config
-    if c.env not in GAMES + ("GridWorld",):
+    if c.env not in GAMES + PUZZLES + ("GridWorld",):
         raise HTTPException(422, "Unsupported human environment")
     env = make(c)
     s, _ = env.reset(seed=c.seed + 100000)

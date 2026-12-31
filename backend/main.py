@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .access import Access
 from .catalog import Catalog
 from .jobs import save, work
+from .puzzles import PUZZLES
 from .play import Play, play
 from .sim import CONTINUOUS, GAMES, RESOURCES
 from .team import METHODS, TEAM
@@ -86,6 +87,7 @@ def worlds():
     for method in METHODS:
         sources[method] = "ReinforceX · PettingZoo " + version("pettingzoo")
     return dict(
+        puzzles=PUZZLES,
         games=GAMES,
         resources=RESOURCES,
         simulations=CONTINUOUS,
