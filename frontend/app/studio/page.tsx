@@ -521,12 +521,22 @@ export default function Lab() {
                   Re-evaluate
                 </button>
               )}
-              {tab.includes(c.algo) && (
+              {run.sha256 && (
                 <>
-                  <button onClick={() => change({ parent: run.id })}>
+                  <button
+                    onClick={() =>
+                      change({
+                        parent: run.id,
+                        ...(registry.planners.includes(c.algo) ||
+                        c.algo === "Behavior cloning"
+                          ? { algo: "Q-Learning", lr: 0.2 }
+                          : {}),
+                      })
+                    }
+                  >
                     Fine-tune
                   </button>
-                  {run.step >= 2 && (
+                  {tab.includes(c.algo) && run.step >= 2 && (
                     <a href={"/api/" + path + "/midpoint"}>Midpoint</a>
                   )}
                 </>
