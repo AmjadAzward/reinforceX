@@ -3,6 +3,9 @@ import { Flag, TriangleAlert } from "lucide-react";
 export type State = number | number[];
 export function Scene({
   env,
+  course,
+  obstacle,
+  trajectory,
   layout,
   state,
   q,
@@ -11,6 +14,9 @@ export function Scene({
   edit,
 }: {
   env: string;
+  course?: number[];
+  obstacle?: number;
+  trajectory?: number[][];
   layout: string;
   state?: State;
   trail?: number[];
@@ -22,6 +28,15 @@ export function Scene({
   else if (env === "CliffWalking-v1")
     layout = "............\n............\n............\nSXXXXXXXXXXG";
   else if (env !== "GridWorld") {
+    if (env === "DriveLab" && course?.length && !state)
+      return (
+        <Simulation
+          name={env}
+          course={course}
+          obstacle={obstacle}
+          s={[course[0], 0, 0, 0, 0, 0, 0, 0]}
+        />
+      );
     if (!Array.isArray(state))
       return (
         <h3>
@@ -49,7 +64,16 @@ export function Scene({
         </svg>
       );
     }
-    if (!env.includes("-v")) return <Simulation name={env} s={state} />;
+    if (!env.includes("-v"))
+      return (
+        <Simulation
+          name={env}
+          s={state}
+          course={course}
+          obstacle={obstacle}
+          trajectory={trajectory}
+        />
+      );
     const cart = env.startsWith("Cart"),
       pend = env.startsWith("Pend");
     const x = pend

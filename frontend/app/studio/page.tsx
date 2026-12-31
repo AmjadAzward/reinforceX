@@ -246,6 +246,12 @@ export default function Lab() {
           <div className="stage">
             <Scene
               env={c.env}
+              course={c.course}
+              obstacle={c.obstacle}
+              trajectory={frames
+                ?.slice(0, index + 1)
+                .map((row) => row[0])
+                .filter(Array.isArray)}
               trail={
                 route === "shortest"
                   ? run?.shortest

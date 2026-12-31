@@ -1,7 +1,19 @@
 const lime = "#a3e635",
   teal = "#14b8a6",
   red = "#fb7185";
-export function Simulation({ name, s }: { name: string; s: number[] }) {
+export function Simulation({
+  name,
+  s,
+  course,
+  obstacle,
+  trajectory,
+}: {
+  name: string;
+  s: number[];
+  course?: number[];
+  obstacle?: number;
+  trajectory?: number[][];
+}) {
   const [x, y, b, d, u, v, p, q] = s;
   const cells = Array.from({ length: 100 }, (_, i) => i);
   const dot = (x: number, y: number, color = lime, r = 11) => (
@@ -16,8 +28,17 @@ export function Simulation({ name, s }: { name: string; s: number[] }) {
   ) => <rect x={x} y={y} width={width} height={height} fill={fill} rx="4" />;
   const paddle = name === "Volley" || name === "Brick field";
   const team = s.length === 2;
-  const road = (i: number, dx = 0) =>
-    200 + 14 * (dx + v * Math.sin(i * 0.12 + u));
+  const road = (i: number, dx = 0) => {
+    const j = Math.min(4, Math.floor(i / 20));
+    return (
+      200 +
+      14 *
+        (dx +
+          (course?.length
+            ? course[j] + (course[j + 1] - course[j]) * (i / 20 - j)
+            : v * Math.sin(i * 0.12 + u)))
+    );
+  };
   const curve = (dx: number) =>
     cells
       .concat(100)
@@ -41,6 +62,25 @@ export function Simulation({ name, s }: { name: string; s: number[] }) {
                 i === 12 ? "#895d26" : "#192631",
               )}
             </g>
+          ))}
+          {[0, 1].map((i) => (
+            <polyline
+              key={i}
+              fill="none"
+              stroke={i ? teal : lime}
+              opacity={0.5}
+              strokeWidth={3}
+              points={trajectory
+                ?.map(
+                  (state) =>
+                    (state[i] % 5) * 78 +
+                    32 +
+                    22 * i +
+                    "," +
+                    (Math.floor(state[i] / 5) * 78 + 42),
+                )
+                .join(" ")}
+            />
           ))}
           {s.map((n, i) => (
             <g key={i}>
@@ -74,6 +114,39 @@ export function Simulation({ name, s }: { name: string; s: number[] }) {
           {[20, 40, 60, 80, 100].map((i) => (
             <g key={i}>{bar(road(i, -3), 378 - i * 3.6, 84, 4, teal)}</g>
           ))}
+          {!!obstacle && (
+            <ellipse
+              cx={road(obstacle)}
+              cy={380 - obstacle * 3.6}
+              rx={14.7}
+              ry={3.78}
+              fill={red}
+            />
+          )}
+          {trajectory && (
+            <polyline
+              points={trajectory
+                .map(([x, y]) => 200 + x * 14 + "," + (380 - y * 3.6))
+                .join(" ")}
+              stroke={teal}
+              fill="none"
+              strokeWidth="2"
+            />
+          )}
+          {[-0.7, 0, 0.7].map(
+            (angle, i) =>
+              s[8 + i] > 0 && (
+                <line
+                  key={i}
+                  x1={200 + 14 * x}
+                  y1={380 - 3.6 * y}
+                  x2={200 + 14 * (x + s[8 + i] * Math.sin(d + angle))}
+                  y2={380 - 3.6 * (y + s[8 + i] * Math.cos(d + angle))}
+                  stroke="#38bdf8"
+                  strokeWidth={2}
+                />
+              ),
+          )}
           <g
             transform={`translate(${200 + 14 * x},${380 - y * 3.6}) rotate(${(d * 180) / Math.PI})`}
           >

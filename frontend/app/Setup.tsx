@@ -327,7 +327,48 @@ export function Setup({ c, registry: r, change }: Props) {
           {number("demand")}
         </>
       )}
-      {c.env === "DriveLab" && number("bend")}
+      {c.env === "DriveLab" && (
+        <details open>
+          <summary>Track editor</summary>
+          <label>
+            Ray sensors
+            <input
+              type="checkbox"
+              checked={c.sensors}
+              onChange={(e) => change({ sensors: e.target.checked })}
+            />
+          </label>
+          {number("obstacle", "Obstacle at")}
+          <small>Distance 1–95, or zero for no obstacle.</small>
+          <button
+            onClick={() =>
+              change({ course: c.course.length ? [] : [0, 3, -3, 3, -3, 0] })
+            }
+          >
+            {c.course.length ? "Use generated track" : "Edit checkpoints"}
+          </button>
+          {c.course.length
+            ? c.course.map((x, i) => (
+                <label key={i}>
+                  {i * 20} · {x}
+                  <input
+                    type="range"
+                    min={-10}
+                    max={10}
+                    value={x}
+                    onChange={(e) =>
+                      change({
+                        course: c.course.map((v, j) =>
+                          i === j ? +e.target.value : v,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+              ))
+            : number("bend")}
+        </details>
+      )}
       {(grid || game || res || r.simulations.includes(c.env)) &&
         number("horizon")}
       <label>

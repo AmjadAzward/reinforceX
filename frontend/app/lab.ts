@@ -31,6 +31,9 @@ export type Config = {
   hazard: number;
   goal: number;
   horizon: number;
+  sensors: boolean;
+  course: number[];
+  obstacle: number;
   bend: number;
   demand: number;
   capacity: number;
