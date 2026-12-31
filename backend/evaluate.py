@@ -1,15 +1,25 @@
-from .world import TAB, make
+from .world import TABLE, NEURAL, make
 import numpy as np
 
 
 def evaluate(c, path, check=lambda: None):
     result = {}
-    if c.algo in TAB:
+    if c.algo in TABLE:
         q = np.load(path / "model.npy")
         result["q"] = q.tolist()
 
         def predict(s):
             return int(q[s].argmax())
+    elif c.algo in NEURAL:
+        from .neural import Network, torch
+
+        net = Network(c, make(c))
+        net.load_state_dict(torch.load(path / "model.pt", weights_only=True))
+        net.eval()
+
+        @torch.no_grad()
+        def predict(s):
+            return net(net.features(s)).argmax().item()
     else:
         import stable_baselines3 as sb
 

@@ -3,7 +3,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from .world import WORLDS, Config, TAB
+from .world import WORLDS, Config, TABLE, NEURAL, PLAN
 from .jobs import save, work
 
 app = FastAPI(title="ReinforceX")
@@ -14,7 +14,20 @@ worker = None
 
 @app.get("/api/worlds")
 def worlds():
-    return dict(options=WORLDS, defaults=Config())
+    from importlib.metadata import version
+
+    sources = {
+        a: (
+            "ReinforceX · NumPy " + version("numpy")
+            if a in TABLE
+            else "ReinforceX · PyTorch " + version("torch")
+            if a in NEURAL
+            else "Stable-Baselines3 " + version("stable-baselines3")
+        )
+        for methods in WORLDS.values()
+        for a in methods
+    }
+    return dict(options=WORLDS, defaults=Config(), sources=sources, planners=PLAN)
 
 
 def read(folder):
@@ -71,7 +84,13 @@ def download(uid: UUID):
     d = report(uid)
     if d["status"] != "complete":
         raise HTTPException(409, "No completed model")
-    ext = "npy" if d["config"]["algo"] in TAB else "zip"
+    ext = (
+        "npy"
+        if d["config"]["algo"] in TABLE
+        else "pt"
+        if d["config"]["algo"] in NEURAL
+        else "zip"
+    )
     return FileResponse(root / str(uid) / ("model." + ext), filename=f"{uid}.{ext}")
 
 

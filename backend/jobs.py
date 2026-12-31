@@ -1,5 +1,5 @@
 from .world import Config, TAB
-from .train import tabular, deep
+from .train import train
 from .evaluate import evaluate
 import json, time
 import numpy as np
@@ -35,6 +35,9 @@ def work(folder):
     def tick(i, s, a, r, done):
         nonlocal total, last
         check()
+        if r is None:
+            data["step"] = i
+            return
         total += float(r)
         if done:
             data["returns"].append(total)
@@ -51,7 +54,7 @@ def work(folder):
 
     try:
         status("starting")
-        (tabular if c.algo in TAB else deep)(c, folder, tick)
+        data.update(train(c, folder, tick) or {})
         status("evaluating")
         data.update(evaluate(c, folder, check))
         status("complete")

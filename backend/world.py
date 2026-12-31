@@ -4,6 +4,9 @@ from pydantic import BaseModel, Field, model_validator, ConfigDict
 from typing import Literal
 
 TAB = ("Q-Learning", "SARSA", "Expected SARSA", "Monte Carlo")
+PLAN = ("Value iteration", "Policy iteration")
+NEURAL = ("REINFORCE", "Double DQN", "Dueling DQN")
+TABLE = TAB + PLAN
 WORLDS = {
     "GridWorld": list(TAB) + ["DQN", "PPO", "A2C"],
     "FrozenLake-v1": list(TAB) + ["DQN", "PPO", "A2C"],
@@ -13,6 +16,15 @@ WORLDS = {
     "Pendulum-v1": ["SAC", "TD3", "PPO", "A2C"],
     "MountainCarContinuous-v0": ["SAC", "TD3", "PPO", "A2C"],
 }
+
+
+for name, methods in WORLDS.items():
+    if "DQN" in methods:
+        methods.extend(NEURAL)
+    if "TD3" in methods:
+        methods.append("DDPG")
+    if name in ["GridWorld", "FrozenLake-v1"]:
+        methods.extend(PLAN)
 
 
 class Config(BaseModel):
@@ -25,6 +37,10 @@ class Config(BaseModel):
     gamma: float = Field(0.97, ge=0, le=1)
     epsilon: float = Field(0.9, ge=0, le=1)
     width: int = Field(32, ge=4, le=128)
+    layers: list[int] = Field(default_factory=list, max_length=4)
+    batch: int = Field(32, ge=2, le=256)
+    buffer: int = Field(10000, ge=64, le=30000)
+    activation: Literal["ReLU", "Tanh", "ELU"] = "ReLU"
     goal: float = Field(10, ge=-100, le=100)
     cost: float = Field(-0.05, ge=-10, le=10)
     hazard: float = Field(-5, ge=-100, le=100)
@@ -37,6 +53,10 @@ class Config(BaseModel):
     def validate_world(self):
         if self.algo not in WORLDS.get(self.env, []):
             raise ValueError("Incompatible environment and algorithm")
+        if self.batch > self.buffer or any(w < 2 or w > 256 for w in self.layers):
+            raise ValueError("Invalid network or buffer size")
+        if self.algo in PLAN and self.gamma == 1:
+            raise ValueError("Planning requires a discount below one")
         rows = self.layout.splitlines()
         if (
             not 2 <= len(rows) <= 20

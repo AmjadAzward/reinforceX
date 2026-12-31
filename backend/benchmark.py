@@ -3,7 +3,7 @@
 import argparse, itertools, json, tempfile, statistics
 from pathlib import Path
 from .world import Config, TAB
-from .train import tabular, deep
+from .train import train
 from .evaluate import evaluate
 
 
@@ -13,9 +13,9 @@ def benchmark(config):
         rewards = []
 
         def record(i, s, a, r, done):
-            rewards.append(float(r))
+            rewards.append(float(r)) if r is not None else None
 
-        (tabular if config.algo in TAB else deep)(config, path, record)
+        train(config, path, record)
         data = evaluate(config, path)
         return dict(
             config=config.model_dump(),

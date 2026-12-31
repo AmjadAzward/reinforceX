@@ -1,5 +1,17 @@
 import numpy as np
-from .world import make
+from .world import make, TAB, PLAN, NEURAL
+
+
+def train(c, path, tick):
+    if c.algo in PLAN:
+        from .planning import solve
+
+        return solve(c, path, tick)
+    if c.algo in NEURAL:
+        from .neural import neural
+
+        return neural(c, path, tick)
+    return (tabular if c.algo in TAB else deep)(c, path, tick)
 
 
 def tabular(c, path, tick):
@@ -65,7 +77,9 @@ def deep(c, path, tick):
     opts = {
         "PPO": dict(n_steps=32, batch_size=32, n_epochs=4),
         "A2C": dict(n_steps=5),
-    }.get(c.algo, dict(buffer_size=10000, batch_size=32, learning_starts=32))
+    }.get(
+        c.algo, dict(buffer_size=c.buffer, batch_size=c.batch, learning_starts=c.batch)
+    )
     if c.algo == "DQN":
         opts.update(exploration_initial_eps=c.epsilon)
     agent = getattr(sb, c.algo)(
@@ -75,9 +89,20 @@ def deep(c, path, tick):
         seed=c.seed,
         learning_rate=c.lr,
         gamma=c.gamma,
-        policy_kwargs=dict(net_arch=[c.width, c.width]),
+        policy_kwargs=dict(
+            net_arch=c.layers or [c.width, c.width],
+            activation_fn=getattr(torch.nn, c.activation),
+        ),
         **opts,
     )
     agent.learn(c.steps, callback=Observe())
     agent.save(path / "model.zip")
     agent.get_env().close()
+    return dict(
+        updates=agent._n_updates,
+        metrics={
+            k: float(v)
+            for k, v in agent.logger.name_to_value.items()
+            if k.startswith("train/") and isinstance(v, (float, int, np.number))
+        },
+    )
