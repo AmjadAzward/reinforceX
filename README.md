@@ -24,6 +24,12 @@ ReinforceX lets you design a task, train a policy and replay the decisions that 
 
 Vercel builds `frontend` from `main`. To test the hosted edition locally, run `NEXT_PUBLIC_RX_BROWSER=1 npm run dev` inside `frontend` after installing dependencies. With Playwright Chromium installed, run `BROWSER_URL=http://localhost:3000 node tests/browser.cjs` from the same directory.
 
+**Repeat and compare experiments**
+
+1. In [Studio](https://reinforcex.vercel.app/studio), expand **Saved setups** and name your configuration. Load it later to restore the map, demonstration, seed and training settings in the same browser.
+2. Change one setting, train again, then select up to four completed runs in the [dashboard](https://reinforcex.vercel.app/dashboard). **Settings that differ** highlights changes. Compare success rates, episode lengths and mean returns against random play.
+3. Choose **Export episodes CSV** to download one row per evaluation episode across the selected runs. Empty fields indicate unavailable measurements.
+
 **Why inspect the replay?** In one [recorded GridWorld experiment](docs/benchmarking.md), an agent earned 200 points and never reached the flag. It earned a point for every move, so finishing early cost it future rewards. You can reproduce that experiment in the browser.
 
 ![Training Studio showing a learned GridWorld policy, replay controls, reward settings and evaluation results](docs/workstation.png)
