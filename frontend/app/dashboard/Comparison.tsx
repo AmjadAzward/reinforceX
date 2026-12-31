@@ -1,5 +1,53 @@
 import { Run, Config, mean } from "../lab";
 
+function exportEpisodes(runs: Run[]) {
+  const rows = [
+    [
+      "run_id",
+      "environment",
+      "algorithm",
+      "seed",
+      "training_steps",
+      "episode",
+      "trained_return",
+      "random_return",
+      "stress_return",
+      "trained_length",
+      "trained_success",
+    ],
+  ];
+  for (const r of runs) {
+    r.trained?.forEach((reward, i) =>
+      rows.push(
+        [
+          r.id,
+          r.config.env,
+          r.config.algo,
+          r.config.seed,
+          r.step,
+          i + 1,
+          reward,
+          r.random?.[i],
+          r.stress?.[i],
+          r.trainedSummary?.lengths[i],
+          r.trainedSummary?.successes[i],
+        ].map((v) => String(v ?? "")),
+      ),
+    );
+  }
+  const csv = rows
+    .map((row) => row.map((x) => '"' + x.replaceAll('"', '""') + '"').join(","))
+    .join("\r\n");
+  const url = URL.createObjectURL(
+    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "evaluation-episodes.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function Comparison({ runs }: { runs: Run[] }) {
   const keys = Object.keys(runs[0].config) as (keyof Config)[];
   const changed = keys.filter(
@@ -7,7 +55,12 @@ export function Comparison({ runs }: { runs: Run[] }) {
   );
   return (
     <>
-      <h3>Evaluation results</h3>
+      <footer>
+        <h3>Evaluation results</h3>
+        <button onClick={() => exportEpisodes(runs)}>
+          Export episodes CSV
+        </button>
+      </footer>
       <div className="scroll">
         <table aria-label="Evaluation results">
           <thead>
