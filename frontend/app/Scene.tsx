@@ -1,3 +1,4 @@
+import { Simulation } from "./Simulation";
 import { Flag, TriangleAlert } from "lucide-react";
 export type State = number | number[];
 export function Scene({
@@ -22,6 +23,7 @@ export function Scene({
           {state === undefined ? "Awaiting observations" : "State " + state}
         </h3>
       );
+    if (!env.includes("-v")) return <Simulation name={env} s={state} />;
     const cart = env.startsWith("Cart"),
       pend = env.startsWith("Pend");
     const x = pend
