@@ -156,7 +156,9 @@ export function world(c: Config, layout = c.layout) {
   const start = puzzle >= 0 ? 0 : tiles.indexOf("S");
   function step(s: number, action: number, rng: () => number) {
     let a = action;
-    if (lake) a = (a + 2 + Math.floor(rng() * 3)) % 4;
+    // FrozenLake uses left, down, right, up. Convert to the grid order
+    // before choosing the intended direction or either perpendicular slip.
+    if (lake) a = (3 - action + 3 + Math.floor(rng() * 3)) % 4;
     else if (!cliff && c.slip && rng() < c.slip) a = Math.floor(rng() * 4);
     if (puzzle >= 0) {
       const cell = s % 25,
