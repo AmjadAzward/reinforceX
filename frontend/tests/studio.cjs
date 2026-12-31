@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(45000);
     const issues = [];
     p.on("pageerror", (e) => issues.push(e.message));
     p.on("response", (r) => {

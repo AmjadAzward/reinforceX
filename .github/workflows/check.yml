@@ -12,6 +12,16 @@ jobs:
           node-version: 24
       - run: npm ci && npm run build
         working-directory: frontend
+      - name: Browser integration
+        run: |
+          uv run --frozen --python 3.12 uvicorn backend.main:app >/tmp/rx-api.log 2>&1 &
+          cd frontend
+          npm start -- -H 127.0.0.1 >/tmp/rx-next.log 2>&1 &
+          npx playwright install --with-deps chromium --only-shell
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/worlds > /dev/null
+          npm run e2e
+      - if: failure()
+        run: cat /tmp/rx-api.log /tmp/rx-next.log || true
   postgres:
     runs-on: ubuntu-latest
     services:
