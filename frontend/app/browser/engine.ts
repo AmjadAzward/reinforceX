@@ -32,9 +32,13 @@ export async function train(run: Job) {
   const q = [table()];
   if (c.algo === "Independent Q") q.push(table());
   const visits = table();
-  function episode(mode: "train" | "trained" | "random", seed = 0): Episode {
+  function episode(
+    mode: "train" | "trained" | "random" | "stress",
+    seed = 0,
+  ): Episode {
     const learning = mode === "train",
       rand = learning ? rng : random(seed),
+      dynamics = learning ? rng : random(seed + 1000000),
       corners = [0, 4, 20, 24];
     let cells = team
       ? [
@@ -56,7 +60,9 @@ export async function train(run: Job) {
           ? 1
           : learning
             ? c.epsilon * (1 - run.step / c.steps)
-            : c.noise;
+            : mode === "stress"
+              ? c.noise
+              : 0;
       return rand() < eps ? Math.floor(rand() * count) : best(row);
     }
     let actions = rows().map(choose),
@@ -76,7 +82,7 @@ export async function train(run: Job) {
         win = race ? a > b : done;
         component = { reward: rewards[0] };
       } else {
-        const t = env.step(cells[0], actions[0], rand);
+        const t = env.step(cells[0], actions[0], dynamics);
         cells = [t.n];
         done = t.done;
         win = t.win;
@@ -167,13 +173,18 @@ export async function train(run: Job) {
     }
   }
   env = world(c);
-  const evaluate = (mode: "trained" | "random") =>
+  const evaluate = (mode: "trained" | "random" | "stress") =>
     Array.from({ length: c.episodes }, (_, i) =>
       episode(mode, c.seed + 100000 + i),
     );
   const trained = evaluate("trained"),
     baseline = evaluate("random");
   run.traces = { trained, random: baseline };
+  if (c.noise && !team) {
+    const stress = evaluate("stress");
+    run.traces.stress = stress;
+    run.stress = stress.map((e) => e.scores[0]);
+  }
   run.archive = true;
   run.model = q;
   if (!team) {
