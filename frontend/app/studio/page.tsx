@@ -492,7 +492,7 @@ export default function Lab() {
               <a download="report.json" href={"/api/" + path}>
                 ↓ JSON
               </a>
-              {["pdf", "csv", "training"].map((f) => (
+              {["pdf", "html", "md", "csv", "training"].map((f) => (
                 <a
                   key={f}
                   download={

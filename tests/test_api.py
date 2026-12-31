@@ -16,6 +16,8 @@ def test_queue(tmp_path, monkeypatch):
         assert api.get(f"/api/runs/{first}").json()["status"] == "complete"
         base = f"/api/runs/{first}"
         assert api.get(base + "/export/pdf").content.startswith(b"%PDF")
+        for ext in ("md", "html"):
+            assert first in api.get(base + "/export/" + ext).text
         assert len(api.get(base + "/export/csv").text.splitlines()) == 11
         assert api.get(base + "/events").text.startswith("data: ")
         with api.websocket_connect(base + "/ws") as socket:

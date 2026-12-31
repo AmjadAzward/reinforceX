@@ -1,5 +1,5 @@
 from io import BytesIO, StringIO
-import csv, statistics
+import csv, statistics, html, json, textwrap
 from fastapi import Response, HTTPException
 
 
@@ -18,6 +18,63 @@ def export(d, fmt):
         writer.writerow(["episode", "return"])
         writer.writerows(enumerate(d["returns"], 1))
         return Response(data.getvalue(), media_type="text/csv")
+    details = {
+        k: d[k]
+        for k in (
+            "id",
+            "device",
+            "versions",
+            "parameters",
+            "network",
+            "sha256",
+            "config",
+            "seconds",
+            "step",
+            "evaluationOf",
+        )
+        if k in d
+    }
+    recipe = json.dumps(details, indent=2)
+    instructions = "Import the config object in Studio. Evaluation seeds begin at the configured seed plus 100000. Use the same library versions and any referenced parent artifacts."
+    if fmt in ("md", "html"):
+        rows = [
+            f"{k.title()} | {statistics.mean(d[k]):.4f} | {statistics.stdev(d[k]):.4f} | {len(d[k])}"
+            for k in labels
+        ]
+        title = f"ReinforceX · {d['config']['env']} / {d['config']['algo']}"
+        note = "Sample SD describes evaluation episodes. This run alone cannot establish convergence or generalization. Multi-agent scores refer to player zero."
+        if fmt == "md":
+            content = "\n".join(
+                [
+                    "# " + title,
+                    "",
+                    "Policy | Mean | SD | Episodes",
+                    "---|---:|---:|---:",
+                    *rows,
+                    "",
+                    note,
+                    "",
+                    "## Reproduction",
+                    instructions,
+                    "",
+                    "```json",
+                    recipe,
+                    "```",
+                ]
+            )
+            return Response(content, media_type="text/markdown")
+        scores = d["returns"]
+        chart = ""
+        if scores:
+            low = min(scores)
+            span = max(scores) - low or 1
+            points = " ".join(
+                f"{800 * i / max(1, len(scores) - 1):.2f},{155 - 150 * (scores[i] - low) / span:.2f}"
+                for i in range(0, len(scores), max(1, len(scores) // 1500))
+            )
+            chart = f'<h2>Training returns by episode</h2><svg viewBox="0 0 800 160"><polyline points="{points}" fill="none" stroke="#14b8a6" /></svg><p>{low:.3f} to {max(scores):.3f} across {len(scores)} episodes</p>'
+        content = f'<!doctype html><meta charset="utf-8"><title>{html.escape(title)}</title><body style="max-width:840px;margin:4em auto;background:#0d141b;color:#f1f5f9;font:16px system-ui"><h1>{html.escape(title)}</h1><pre>Policy | Mean | SD | Episodes\n{html.escape(chr(10).join(rows))}</pre><p>{note}</p>{chart}<h2>Reproduction</h2><p>{instructions}</p><pre>{html.escape(recipe)}</pre></body>'
+        return Response(content, media_type="text/html")
     if fmt != "pdf":
         raise HTTPException(404, "Unsupported report")
     from reportlab.pdfgen.canvas import Canvas
@@ -70,5 +127,17 @@ def export(d, fmt):
         190,
         "Single training seed. These results do not establish convergence or generalization.",
     )
+    lines = [
+        chunk
+        for line in (instructions + "\n" + recipe).splitlines()
+        for chunk in textwrap.wrap(line, width=90, replace_whitespace=False)
+    ]
+    for start in range(0, len(lines), 66):
+        page.showPage()
+        page.setFont("Helvetica-Bold", 16)
+        page.drawString(45, 790, "ReinforceX   /   Reproduction")
+        page.setFont("Courier", 9)
+        for i, line in enumerate(lines[start : start + 66]):
+            page.drawString(45, 760 - 10.5 * i, line)
     page.save()
     return Response(file.getvalue(), media_type="application/pdf")
