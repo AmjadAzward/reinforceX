@@ -1,5 +1,5 @@
 "use client";
-import { Boxes, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api, Registry } from "./lab";
@@ -24,7 +24,7 @@ export function Nav() {
   return (
     <header>
       <a className="brand" href="/">
-        <Boxes color="#a3e635" size={30} />
+        <img alt="" src="/icon.svg" width="36" height="36" />
         <strong>
           Reinforce<span>X</span>
         </strong>
